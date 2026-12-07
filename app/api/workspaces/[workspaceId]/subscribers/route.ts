@@ -33,22 +33,22 @@ export const GET = withErrorHandling(async (req: Request, { params }: RouteParam
       : {}),
   };
 
-  const [totalResult, statusCounts] = await Promise.all([
-    db.subscriber.count({ where: { workspaceId, ...(query.status ? { status: query.status } : {}), ...(query.groupId ? { groups: { some: { groupId: query.groupId } } } : {}), ...(query.search ? { email: { contains: query.search, mode: "insensitive" as const } } : {}) } }),
+  // Independent queries: run them together instead of one after another.
+  const [totalResult, statusCounts, subscribers] = await Promise.all([
+    db.subscriber.count({ where }),
     db.subscriber.groupBy({
       by: ["status"],
       where: { workspaceId },
       _count: { _all: true },
     }),
+    db.subscriber.findMany({
+      where,
+      take: query.limit + 1,
+      ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
+      orderBy: { createdAt: "desc" },
+      include: { groups: { include: { group: true } } },
+    }),
   ]);
-
-  const subscribers = await db.subscriber.findMany({
-    where,
-    take: query.limit + 1,
-    ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
-    orderBy: { createdAt: "desc" },
-    include: { groups: { include: { group: true } } },
-  });
 
   const hasMore = subscribers.length > query.limit;
   const page = hasMore ? subscribers.slice(0, query.limit) : subscribers;

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { LazyPreview } from "@/components/campaigns/lazy-preview";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -94,12 +95,9 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                     </td>
                     <td className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
                       <div className="h-12 w-24 overflow-hidden rounded border border-line bg-canvas">
-                        <iframe
-                          loading="lazy"
+                        <LazyPreview
                           title={`Preview of ${c.subject || "campaign"}`}
                           src={`/w/${workspaceId}/campaigns/${c.id}/preview`}
-                          className="h-full w-full scale-50"
-                          style={{ transformOrigin: "top left", pointerEvents: "none" }}
                         />
                       </div>
                     </td>
