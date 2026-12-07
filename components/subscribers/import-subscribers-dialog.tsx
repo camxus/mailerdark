@@ -10,6 +10,19 @@ import { useGroups } from "@/lib/queries/groups";
 import { useFields, useCreateField } from "@/lib/queries/fields";
 import { parseCsv } from "@/lib/csv-parse";
 
+type ImportStatus = "SUBSCRIBED" | "UNSUBSCRIBED" | "BOUNCED" | "CLEANED";
+
+/** Maps statuses from other tools (MailerLite, Mailchimp…) so opt-outs are never re-subscribed. */
+function mapStatus(raw: string | undefined): ImportStatus | undefined {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return undefined;
+  if (["active", "subscribed"].includes(value)) return "SUBSCRIBED";
+  if (["unsubscribed", "opted_out", "opted-out"].includes(value)) return "UNSUBSCRIBED";
+  if (["bounced", "hard_bounced", "soft_bounced"].includes(value)) return "BOUNCED";
+  if (["junk", "spam", "complained", "cleaned", "unconfirmed", "inactive"].includes(value)) return "CLEANED";
+  return undefined;
+}
+
 type FieldMapping = Record<string, { type: "existing" | "new"; fieldKey?: string }>;
 
 export function ImportSubscribersDialog({
@@ -131,10 +144,13 @@ export function ImportSubscribersDialog({
         }
       }
 
+      const statusIndex = headers.findIndex((h) => h.trim().toLowerCase() === "status");
+
       const subscribers = rows
         .map((row) => {
           const email = row[emailIndex]?.trim();
           if (!email) return null;
+          const status = statusIndex >= 0 ? mapStatus(row[statusIndex]) : undefined;
 
           const customFields: Record<string, unknown> = {};
           for (const column of activeColumns) {
@@ -150,10 +166,14 @@ export function ImportSubscribersDialog({
 
           return {
             email,
+            status,
             customFields: Object.keys(customFields).length > 0 ? customFields : undefined,
           };
         })
-        .filter((s): s is { email: string; customFields: Record<string, unknown> | undefined } => s !== null);
+        .filter(
+          (s): s is { email: string; status: ImportStatus | undefined; customFields: Record<string, unknown> | undefined } =>
+            s !== null
+        );
 
       if (subscribers.length === 0) {
         throw new Error("No valid subscribers found in the CSV.");
@@ -338,7 +358,7 @@ export function ImportSubscribersDialog({
               <Button type="button" variant="secondary" onClick={onClose} disabled={pending}>
                 Cancel
               </Button>
-              <Button type="button" onClick={handleImport} disabled={!canImport || pending || importSubscribers.isPending}>
+              <Button type="button" onClick={handleImport} disabled={!canImport} loading={pending || importSubscribers.isPending}>
                 {pending || importSubscribers.isPending ? "Importing…" : "Import subscribers"}
               </Button>
             </div>

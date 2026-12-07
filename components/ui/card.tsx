@@ -1,8 +1,14 @@
 import { cx } from "@/lib/cx";
 
-export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
+export function Card({
+  className,
+  children,
+  ...rest
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cx("rounded-lg border border-line bg-surface", className)}>{children}</div>
+    <div className={cx("rounded-lg border border-line bg-surface", className)} {...rest}>
+      {children}
+    </div>
   );
 }
 

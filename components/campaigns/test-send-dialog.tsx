@@ -60,7 +60,7 @@ export function TestSendDialog({
           <Button type="button" variant="secondary" onClick={onClose} className="w-full sm:w-auto">
             Close
           </Button>
-          <Button type="submit" disabled={testSend.isPending} className="w-full sm:w-auto">
+          <Button type="submit" loading={testSend.isPending} className="w-full sm:w-auto">
             {testSend.isPending ? "Sending…" : "Send test"}
           </Button>
         </div>

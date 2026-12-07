@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-fetch";
 
 export type Subscriber = {
@@ -32,24 +32,41 @@ export type SubscribersPageData = {
   };
 };
 
+/**
+ * Paginated subscriber list. Pages accumulate ("Load more" appends) and are
+ * flattened into one `data` object; changing a filter starts over from page 1
+ * because the filters are part of the query key (the cursor is not).
+ */
 export function useSubscribers(
   workspaceId: string,
-  filters: { groupId?: string; status?: string; search?: string; cursor?: string; limit?: number }
+  filters: { groupId?: string; status?: string; search?: string; limit?: number }
 ) {
-  const params = new URLSearchParams();
-  if (filters.groupId) params.set("groupId", filters.groupId);
-  if (filters.status) params.set("status", filters.status);
-  if (filters.search) params.set("search", filters.search);
-  if (filters.cursor) params.set("cursor", filters.cursor);
-  if (filters.limit) params.set("limit", String(filters.limit));
-
-  return useQuery({
+  const query = useInfiniteQuery({
     queryKey: ["subscribers", workspaceId, filters],
-    queryFn: () =>
-      apiFetch<SubscribersPageData>(
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (filters.groupId) params.set("groupId", filters.groupId);
+      if (filters.status) params.set("status", filters.status);
+      if (filters.search) params.set("search", filters.search);
+      if (pageParam) params.set("cursor", pageParam);
+      if (filters.limit) params.set("limit", String(filters.limit));
+      return apiFetch<SubscribersPageData>(
         `/api/workspaces/${workspaceId}/subscribers?${params.toString()}`
-      ),
+      );
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    select: (data): SubscribersPageData => {
+      const last = data.pages[data.pages.length - 1];
+      return {
+        subscribers: data.pages.flatMap((page) => page.subscribers),
+        nextCursor: last?.nextCursor ?? null,
+        // Counts come from the most recently loaded page, so they're the freshest.
+        stats: last?.stats ?? { total: 0, byStatus: {} },
+      };
+    },
   });
+  return query;
 }
 
 export function useSubscriber(workspaceId: string, id: string) {
@@ -101,7 +118,7 @@ export function useDeleteSubscriber(workspaceId: string) {
 export function useImportSubscribers(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { subscribers: Array<{ email: string; customFields?: Record<string, unknown> }>; groupIds?: string[] }) =>
+    mutationFn: (input: { subscribers: Array<{ email: string; status?: "SUBSCRIBED" | "UNSUBSCRIBED" | "BOUNCED" | "CLEANED"; customFields?: Record<string, unknown> }>; groupIds?: string[] }) =>
       apiFetch<{ created: number; skipped: number; total: number }>(
         `/api/workspaces/${workspaceId}/subscribers/import`,
         {

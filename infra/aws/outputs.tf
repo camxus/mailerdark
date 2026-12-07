@@ -1,6 +1,6 @@
 # Copy these into Vercel → Project → Settings → Environment Variables.
 output "EMAIL_PROVIDER" {
-  value = "ses"
+  value = "auto"
 }
 output "SES_REGION" {
   value = var.region

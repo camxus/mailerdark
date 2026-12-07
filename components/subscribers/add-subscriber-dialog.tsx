@@ -146,7 +146,7 @@ export function AddSubscriberDialog({
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={createSubscriber.isPending}>
+          <Button type="submit" loading={createSubscriber.isPending}>
             {createSubscriber.isPending ? "Adding…" : "Add subscriber"}
           </Button>
         </div>

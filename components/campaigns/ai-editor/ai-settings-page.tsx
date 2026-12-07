@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { Check, AlertCircle, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -44,7 +45,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
     setTimeout(() => setSaved(false), 3000);
   }
 
-  if (isLoading) return <p className="text-sm text-ink-soft">Loading…</p>;
+  if (isLoading) return <FormSkeleton fields={3} />;
 
   return (
     <div className="space-y-6">
@@ -201,7 +202,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
         <FieldError>{null}</FieldError>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <Button type="submit" disabled={updateSettings.isPending} className="w-full sm:w-auto">
+          <Button type="submit" loading={updateSettings.isPending} className="w-full sm:w-auto">
             {updateSettings.isPending ? "Saving…" : "Save settings"}
           </Button>
           {saved && (

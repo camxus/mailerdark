@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Trash2, RefreshCw, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Input, Label, FieldError } from "@/components/ui/input";
@@ -40,7 +41,7 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !domains || domains.length === 0 ? (
           <EmptyState
             title="No sending domains yet"
@@ -199,7 +200,7 @@ function AddDomainDialog({ workspaceId, onClose }: { workspaceId: string; onClos
         <FieldError>{addDomain.error?.message}</FieldError>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={addDomain.isPending}>
+          <Button type="submit" loading={addDomain.isPending}>
             {addDomain.isPending ? "Adding…" : "Add domain"}
           </Button>
         </div>

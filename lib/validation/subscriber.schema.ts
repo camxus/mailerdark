@@ -32,6 +32,9 @@ export const importSubscribersSchema = z.object({
     .array(
       z.object({
         email: z.string().email(),
+        // Honour the status from the source file (e.g. a MailerLite export) so
+        // unsubscribed/bounced contacts never get imported as subscribed.
+        status: z.enum(["SUBSCRIBED", "UNSUBSCRIBED", "BOUNCED", "CLEANED"]).optional(),
         customFields: z.record(z.string(), z.unknown()).optional(),
       })
     )

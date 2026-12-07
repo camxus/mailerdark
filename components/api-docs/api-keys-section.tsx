@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Plus, Trash2, Copy, Check, KeyRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionList, MotionLi } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Input, Label, FieldError } from "@/components/ui/input";
@@ -36,16 +38,16 @@ export function ApiKeysSection({
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !keys || keys.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 px-4 text-center sm:py-10">
             <KeyRound size={20} className="text-ink-soft" />
             <p className="text-sm text-ink-soft">No API keys yet — create one to start calling the API.</p>
           </div>
         ) : (
-          <ul className="divide-y divide-line">
+          <MotionList className="divide-y divide-line">
             {keys.map((k) => (
-              <li key={k.id} className="flex flex-col sm:flex-row sm:items-start justify-between px-3 py-3 sm:px-4 sm:py-3 gap-2">
+              <MotionLi key={k.id} className="flex flex-col sm:flex-row sm:items-start justify-between px-3 py-3 sm:px-4 sm:py-3 gap-2">
                 <div>
                   <p className="text-sm font-medium text-ink">{k.name}</p>
                   <div className="mt-1 flex flex-wrap gap-1">
@@ -67,9 +69,9 @@ export function ApiKeysSection({
                 >
                   <Trash2 size={15} />
                 </button>
-              </li>
+              </MotionLi>
             ))}
-          </ul>
+          </MotionList>
         )}
       </Card>
 
@@ -139,7 +141,7 @@ function CreateKeyDialog({
         <FieldError>{createKey.error?.message}</FieldError>
         <div className="flex flex-col sm:flex-row justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose} className="w-full sm:w-auto">Cancel</Button>
-          <Button type="submit" disabled={createKey.isPending || scopes.length === 0} className="w-full sm:w-auto">
+          <Button type="submit" loading={createKey.isPending} disabled={scopes.length === 0} className="w-full sm:w-auto">
             {createKey.isPending ? "Creating…" : "Create key"}
           </Button>
         </div>

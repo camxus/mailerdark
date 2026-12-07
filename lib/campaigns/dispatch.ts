@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { NotFoundError } from "@/lib/api/response";
-import { resolveAudience, type Audience } from "@/lib/audience/resolve";
+import { resolveAudience } from "@/lib/audience/resolve";
 import { renderCampaignEmail } from "@/lib/email/render";
 import { getEmailProvider } from "@/lib/email/get-provider";
 import { EmailProviderError } from "@/lib/email/provider";
@@ -10,7 +10,13 @@ export type SendCampaignResult = {
   totalRecipients: number;
   sentCount: number;
   failedCount: number;
-  results: { email: string; status: "SENT" | "FAILED"; error?: string }[];
+  results: {
+    email: string;
+    status: "SENT" | "FAILED";
+    error?: string;
+    /** Which provider delivered it — "ses" means Resend was unavailable and the fallback kicked in. */
+    provider?: "resend" | "ses";
+  }[];
   remaining: number;
 };
 
@@ -26,10 +32,7 @@ export async function dispatchCampaign(
     throw new Error("This campaign has already been sent or is currently sending.");
   }
 
-  const subscribers = await resolveAudience(
-    workspaceId,
-    campaign.audience as Audience
-  );
+  const subscribers = await resolveAudience(workspaceId, campaign.audience);
   if (subscribers.length === 0) {
     throw new Error("No subscribers match this campaign's audience.");
   }
@@ -62,10 +65,7 @@ export async function continueCampaignSending(
     throw new Error("Only a paused or stuck sending campaign can be continued.");
   }
 
-  const subscribers = await resolveAudience(
-    workspaceId,
-    campaign.audience as Audience
-  );
+  const subscribers = await resolveAudience(workspaceId, campaign.audience);
   const sentJobSubscribers = await db.emailJob.findMany({
     where: {
       campaignId,
@@ -192,6 +192,7 @@ async function sendSubscribers(
 
   let sentCount = 0;
   let failedCount = 0;
+  let alreadySentCount = 0;
   const results: SendCampaignResult["results"] = [];
 
   for (const subscriber of subscribers) {
@@ -201,6 +202,7 @@ async function sendSubscribers(
 
     let job = jobsBySubscriber.get(subscriber.id);
     if (job?.status === "SENT") {
+      alreadySentCount += 1;
       continue;
     }
 
@@ -210,8 +212,7 @@ async function sendSubscribers(
           workspaceId,
           subscriberId: subscriber.id,
           campaignId: campaign.id,
-          status: "SENT",
-          sentAt: new Date(),
+          status: "QUEUED",
         },
       });
       jobsBySubscriber.set(subscriber.id, job);
@@ -229,6 +230,7 @@ async function sendSubscribers(
 
     let succeeded = false;
     let error: string | undefined;
+    let usedProvider: "resend" | "ses" | undefined;
 
     try {
       const result = await provider.send({
@@ -249,6 +251,7 @@ async function sendSubscribers(
         },
       });
       succeeded = true;
+      usedProvider = result.provider;
       sentCount += 1;
     } catch (cause) {
       error =
@@ -261,12 +264,18 @@ async function sendSubscribers(
       failedCount += 1;
     }
 
-    results.push({ email: subscriber.email, status: succeeded ? "SENT" : "FAILED", error });
+    results.push({
+      email: subscriber.email,
+      status: succeeded ? "SENT" : "FAILED",
+      error,
+      provider: usedProvider,
+    });
   }
 
-  const processedAll = sentCount + failedCount === subscribers.length;
+  const handled = sentCount + failedCount + alreadySentCount;
+  const processedAll = handled === subscribers.length;
   const finalStatus = processedAll ? "SENT" : "PAUSED";
-  const remaining = processedAll ? 0 : subscribers.length - sentCount - failedCount;
+  const remaining = processedAll ? 0 : subscribers.length - handled;
 
   await db.campaign.update({
     where: { id: campaign.id },

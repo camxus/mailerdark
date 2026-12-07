@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Users,
   ListTree,
@@ -51,12 +52,19 @@ export function DashboardShell({
   return (
     <div className="flex min-h-screen bg-canvas">
       {/* Mobile overlay */}
-      {mobileNavOpen && (
-        <div 
-          className="fixed inset-0 z-40 bg-ink/50 lg:hidden"
-          onClick={() => setMobileNavOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {mobileNavOpen && (
+          <motion.div
+            key="nav-overlay"
+            className="fixed inset-0 z-40 bg-ink/50 lg:hidden"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setMobileNavOpen(false)}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Sidebar */}
       <aside className={cx(
@@ -86,12 +94,19 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 className={cx(
-                  "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
-                  active ? "bg-teal-soft text-teal-dark" : "text-ink-soft hover:bg-canvas hover:text-ink"
+                  "relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors",
+                  active ? "text-teal-dark" : "text-ink-soft hover:bg-canvas hover:text-ink"
                 )}
               >
-                <Icon size={17} strokeWidth={2} />
-                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    className="absolute inset-0 rounded-md bg-teal-soft"
+                    transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                  />
+                )}
+                <Icon size={17} strokeWidth={2} className="relative" />
+                <span className="relative">{item.label}</span>
               </Link>
             );
           })}
@@ -115,7 +130,15 @@ export function DashboardShell({
       </header>
 
       <main className="flex-1 overflow-y-auto pt-14 lg:pt-0">
-        <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</div>
+        <motion.div
+          key={pathname}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: "easeOut" }}
+          className="mx-auto max-w-5xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
+          {children}
+        </motion.div>
       </main>
     </div>
   );
@@ -140,8 +163,15 @@ function WorkspaceSwitcher({
         <span className="truncate font-semibold text-ink">{current.name}</span>
         <ChevronsUpDown size={15} className="text-ink-soft" />
       </button>
-      {open && (
-        <div className="absolute left-0 top-full z-10 mt-1 w-full rounded-md border border-line bg-surface py-1 shadow-md">
+      <AnimatePresence>
+        {open && (
+        <motion.div
+          initial={{ opacity: 0, y: -4, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -2, scale: 0.98 }}
+          transition={{ duration: 0.12, ease: "easeOut" }}
+          className="absolute left-0 top-full z-10 mt-1 w-full rounded-md border border-line bg-surface py-1 shadow-md"
+        >
           {workspaces.map((w) => (
             <button
               key={w.id}
@@ -163,8 +193,9 @@ function WorkspaceSwitcher({
           >
             + New workspace
           </Link>
-        </div>
-      )}
+        </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

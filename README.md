@@ -101,9 +101,33 @@ This project was scaffolded in a sandboxed environment without general internet 
 - `npx prisma generate` needs to download a platform-specific query engine binary from Prisma's CDN — this works normally wherever you run it with full internet access.
 - `npm run build` / `npm run dev` should be run after step 3 above; the project type-checks cleanly once the Prisma client is generated (verified here with `tsc --noEmit` against everything except the Prisma-generated types themselves, which only exist after `prisma generate` runs).
 
-## Sending with AWS SES + SNS instead of Resend
+## Email providers: Resend first, AWS SES as fallback
 
-Set `EMAIL_PROVIDER=ses` (default is Resend). Mail is sent through Amazon SES; bounces, complaints
+By default (`EMAIL_PROVIDER` unset or `auto`) every email is sent through **Resend first**. If Resend
+can't send it, the same email is automatically retried through **AWS SES**:
+
+| Resend problem | What happens |
+| --- | --- |
+| Daily quota used up | Resend is skipped until the next UTC midnight, everything goes via SES |
+| Monthly quota used up | Resend is skipped for ~6 hours, then probed again |
+| Rate limited (429) | That email goes via SES; Resend is retried ~1.5s later |
+| Missing / invalid API key | Resend is skipped for 5 minutes |
+| Any other error (e.g. domain not verified) | That one email falls back to SES |
+
+The fallback only activates when the `SES_REGION`, `SES_ACCESS_KEY_ID` and `SES_SECRET_ACCESS_KEY`
+variables are set. Without them the app behaves as Resend-only. Other modes:
+
+- `EMAIL_PROVIDER=resend`: Resend only, never fall back.
+- `EMAIL_PROVIDER=ses`: AWS SES only.
+
+**Important:** the fallback can only deliver if your sending domain is verified in *both* services.
+Domains added in the app are registered with Resend; verify the same domain in SES too (the Terraform
+in `infra/aws` sets up SES, then add the domain's DKIM records in the SES console). The current order and
+what is configured is shown under Settings → Sending.
+
+## Sending with AWS SES + SNS
+
+Mail can be sent through Amazon SES, either as the fallback above or on its own with `EMAIL_PROVIDER=ses`; bounces, complaints
 and rejects arrive via an SNS topic at `/api/webhooks/ses-sns`. Sending domains use SES Easy DKIM plus
 a custom MAIL FROM subdomain (`mail.<domain>`), so SPF/DKIM/DMARC all align. The per-workspace Resend
 API key in Settings is ignored in this mode. SNS does not send campaigns; SES does.
@@ -130,8 +154,9 @@ Vercel (steps 1-4 of the sections above).
    terraform output                                  # EMAIL_PROVIDER, SES_REGION, SES_CONFIGURATION_SET, SNS_TOPIC_ARN, SES_ACCESS_KEY_ID
    terraform output -raw SES_SECRET_ACCESS_KEY       # secret key
    ```
-   Use the `SES_*` names exactly. Vercel reserves `AWS_*` names. `RESEND_API_KEY` and
-   `RESEND_WEBHOOK_SECRET` are not needed in this mode.
+   Use the `SES_*` names exactly. Vercel reserves `AWS_*` names. The Terraform output sets
+   `EMAIL_PROVIDER=auto` (Resend first, SES fallback). Keep `RESEND_API_KEY` and
+   `RESEND_WEBHOOK_SECRET` for that. Set `EMAIL_PROVIDER=ses` instead if you want SES only.
 4. **Redeploy to Vercel** so the new env vars and the `/api/webhooks/ses-sns` route are live.
 5. **Subscribe the webhook to SNS.** The route confirms the subscription automatically:
    ```

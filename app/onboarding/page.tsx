@@ -71,7 +71,7 @@ export default function OnboardingPage() {
           </div>
         </div>
         <FieldError>{createWorkspace.error?.message}</FieldError>
-        <Button type="submit" disabled={createWorkspace.isPending} className="w-full">
+        <Button type="submit" loading={createWorkspace.isPending} className="w-full">
           {createWorkspace.isPending ? "Creating…" : "Create workspace"}
         </Button>
       </form>

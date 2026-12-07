@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TemplateSelector } from "./template-selector";
@@ -52,7 +54,7 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !campaigns || campaigns.length === 0 ? (
           <EmptyState
             title="No campaigns yet"
@@ -71,9 +73,9 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Created</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <MotionTBody className="divide-y divide-line">
                 {campaigns.map((c) => (
-                  <tr key={c.id} className="hover:bg-canvas">
+                  <MotionTr key={c.id} className="hover:bg-canvas">
                     <td className="px-3 py-2 sm:px-4 sm:py-3">
                       <div>
                         <Link
@@ -93,6 +95,8 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                     <td className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
                       <div className="h-12 w-24 overflow-hidden rounded border border-line bg-canvas">
                         <iframe
+                          loading="lazy"
+                          title={`Preview of ${c.subject || "campaign"}`}
                           src={`/w/${workspaceId}/campaigns/${c.id}/preview`}
                           className="h-full w-full scale-50"
                           style={{ transformOrigin: "top left", pointerEvents: "none" }}
@@ -103,9 +107,9 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                     <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                       {new Date(c.createdAt).toLocaleDateString()}
                     </td>
-                  </tr>
+                  </MotionTr>
                 ))}
-              </tbody>
+              </MotionTBody>
             </table>
           </div>
         )}

@@ -1,10 +1,12 @@
 "use client";
 
-import { Plus, X, Lock, UserPlus } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Plus, X, Lock, UserPlus, Users, Check } from "lucide-react";
 import { useGroups } from "@/lib/queries/groups";
 import { useFields } from "@/lib/queries/fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type FieldFilter = {
   fieldKey: string;
@@ -38,7 +40,7 @@ export function AudienceFilter({
   value: AudienceValue;
   onChange: (next: AudienceValue) => void;
 }) {
-  const { data: groups } = useGroups(workspaceId);
+  const { data: groups, isLoading: groupsLoading } = useGroups(workspaceId);
   const { data: fields } = useFields(workspaceId);
 
   const groupIds = value.groupIds ?? [];
@@ -121,34 +123,33 @@ export function AudienceFilter({
         </div>
       )}
       <div>
-        <p className="mb-2 text-sm font-medium text-ink">Send to groups</p>
-        {!groups || groups.length === 0 ? (
-          <p className="text-sm text-ink-soft">
-            No groups yet — leaving this empty sends to every subscribed contact.
-          </p>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            {groups.map((g) => {
-              const checked = groupIds.includes(g.id);
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => toggleGroup(g.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    checked
-                      ? "border-teal bg-teal-soft text-teal-dark"
-                      : "border-line bg-surface text-ink-soft hover:bg-canvas"
-                  }`}
-                >
-                  {g.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        <p className="mb-2 text-sm font-medium text-ink">Send to</p>
+        <div className="flex flex-wrap gap-2">
+          <AudiencePill
+            selected={groupIds.length === 0}
+            onClick={() => onChange({ ...value, groupIds: [] })}
+            icon={<Users size={13} />}
+          >
+            All subscribers
+          </AudiencePill>
+          {groupsLoading && (
+            <>
+              <Skeleton className="h-7 w-20 rounded-full" />
+              <Skeleton className="h-7 w-24 rounded-full" />
+            </>
+          )}
+          {groups?.map((g) => (
+            <AudiencePill key={g.id} selected={groupIds.includes(g.id)} onClick={() => toggleGroup(g.id)}>
+              {g.name}
+            </AudiencePill>
+          ))}
+        </div>
         <p className="mt-1.5 text-xs text-ink-soft">
-          {groupIds.length === 0 ? "Everyone subscribed" : "Anyone in at least one selected group"}
+          {groupIds.length === 0
+            ? groups && groups.length === 0
+              ? "Everyone who is subscribed. Create groups to send to just part of your list."
+              : "Everyone who is subscribed. Pick one or more groups to narrow it down."
+            : "Anyone in at least one selected group."}
         </p>
       </div>
 
@@ -165,7 +166,13 @@ export function AudienceFilter({
           ) : (
             <div className="space-y-2">
               {fieldFilters.map((filter, index) => (
-                <div key={index} className="flex flex-col sm:flex-row sm:items-center gap-2">
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  transition={{ duration: 0.18, ease: "easeOut" }}
+                  className="flex flex-col gap-2 sm:flex-row sm:items-center"
+                >
                   <select
                     value={filter.fieldKey}
                     onChange={(e) => updateFilter(index, { fieldKey: e.target.value })}
@@ -205,12 +212,58 @@ export function AudienceFilter({
                   >
                     <X size={14} />
                   </button>
-                </div>
+                </motion.div>
               ))}
             </div>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function AudiencePill({
+  selected,
+  onClick,
+  icon,
+  children,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <motion.button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      whileTap={{ scale: 0.96 }}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+        selected
+          ? "border-teal bg-teal-soft text-teal-dark"
+          : "border-line bg-surface text-ink-soft hover:bg-canvas"
+      }`}
+    >
+      <AnimatePresence initial={false} mode="popLayout">
+        {selected ? (
+          <motion.span
+            key="check"
+            initial={{ scale: 0, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 0, opacity: 0 }}
+            transition={{ duration: 0.12 }}
+            className="flex"
+          >
+            <Check size={13} />
+          </motion.span>
+        ) : icon ? (
+          <span key="icon" className="flex">
+            {icon}
+          </span>
+        ) : null}
+      </AnimatePresence>
+      {children}
+    </motion.button>
   );
 }

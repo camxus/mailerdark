@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, Plus, Upload, Trash2, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,20 +26,20 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
     searchParams.get("groupId") ?? undefined
   );
   const [status, setStatus] = useState<string | undefined>();
-  const [cursor, setCursor] = useState<string | undefined>();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
 
-  const { data, isLoading, refetch } = useSubscribers(workspaceId, {
-    search, groupId, status, cursor, limit: PAGE_SIZE,
-  });
+  const { data, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useSubscribers(
+    workspaceId,
+    { search, groupId, status, limit: PAGE_SIZE }
+  );
   const batchDelete = useBatchDeleteSubscribers(workspaceId);
   const { data: groups } = useGroups(workspaceId);
 
   const pageSubscribers = data?.subscribers ?? [];
   const stats = data?.stats;
-  const hasMore = Boolean(data?.nextCursor);
+  const hasMore = Boolean(hasNextPage);
 
   const selectedCount = selectedIds.size;
   const allSelected = pageSubscribers.length > 0 && selectedCount === pageSubscribers.length;
@@ -121,14 +123,14 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
           <Input
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setCursor(undefined); }}
+            onChange={(e) => { setSearch(e.target.value); }}
             placeholder="Search by email"
             className="pl-9 w-full"
           />
         </div>
         <select
           value={groupId ?? ""}
-          onChange={(e) => { setGroupId(e.target.value || undefined); setCursor(undefined); }}
+          onChange={(e) => { setGroupId(e.target.value || undefined); }}
           className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
         >
           <option value="">All groups</option>
@@ -140,7 +142,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
         </select>
         <select
           value={status ?? ""}
-          onChange={(e) => { setStatus(e.target.value || undefined); setCursor(undefined); }}
+          onChange={(e) => { setStatus(e.target.value || undefined); }}
           className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
         >
           <option value="">All statuses</option>
@@ -153,7 +155,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !data || pageSubscribers.length === 0 ? (
           <EmptyState
             title="No subscribers found"
@@ -179,11 +181,11 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Added</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <MotionTBody className="divide-y divide-line">
                 {pageSubscribers.map((s) => {
                   const checked = selectedIds.has(s.id);
                   return (
-                    <tr key={s.id} className={checked ? "bg-teal-soft/40" : "hover:bg-canvas"}>
+                    <MotionTr key={s.id} className={checked ? "bg-teal-soft/40" : "hover:bg-canvas"}>
                       <td className="px-3 py-2 sm:px-4 sm:py-3">
                         <input
                           type="checkbox"
@@ -214,10 +216,10 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                       <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                         {new Date(s.createdAt).toLocaleDateString()}
                       </td>
-                    </tr>
+                    </MotionTr>
                   );
                 })}
-              </tbody>
+              </MotionTBody>
             </table>
           </div>
         )}
@@ -227,11 +229,12 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
         <div className="flex justify-center">
           <Button
             variant="secondary"
-            onClick={() => setCursor(data!.nextCursor!)}
+            onClick={() => void fetchNextPage()}
+            loading={isFetchingNextPage}
             disabled={isLoading}
             className="gap-1"
           >
-            Load more <ChevronDown size={16} />
+            {isFetchingNextPage ? "Loading…" : <>Load more <ChevronDown size={16} /></>}
           </Button>
         </div>
       )}

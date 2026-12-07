@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { useGroups, useDeleteGroup, type Group } from "@/lib/queries/groups";
 import { GroupDialog } from "./group-dialog";
@@ -34,7 +36,7 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !groups || groups.length === 0 ? (
           <EmptyState
             title="No groups yet"
@@ -52,9 +54,9 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
                   <th className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <MotionTBody className="divide-y divide-line">
                 {groups.map((g) => (
-                  <tr key={g.id} className="hover:bg-canvas">
+                  <MotionTr key={g.id} className="hover:bg-canvas">
                     <td className="px-3 py-2 sm:px-4 sm:py-3">
                       <div>
                         <Link
@@ -84,9 +86,9 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
                         </button>
                       </div>
                     </td>
-                  </tr>
+                  </MotionTr>
                 ))}
-              </tbody>
+              </MotionTBody>
             </table>
           </div>
         )}

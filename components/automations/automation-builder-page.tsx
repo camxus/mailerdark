@@ -1,5 +1,6 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export function AutomationBuilderPage({ workspaceId, automationId }: { workspace
   const pauseAutomation = usePauseAutomation(workspaceId, automationId);
   const { data: runs } = useAutomationRuns(workspaceId, automationId);
 
-  if (isLoading || !automation) return <p className="text-sm text-ink-soft">Loading…</p>;
+  if (isLoading || !automation) return <PageSkeleton rows={4} />;
 
   const isEditable = automation.status !== "ACTIVE";
 

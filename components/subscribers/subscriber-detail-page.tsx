@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -40,7 +41,7 @@ export function SubscriberDetailPage({
   }, [subscriber?.customFields]);
 
   if (isLoading || !subscriber) {
-    return <p className="text-sm text-ink-soft">Loading…</p>;
+    return <FormSkeleton fields={3} />;
   }
 
   const memberGroupIds = new Set(subscriber.groups.map((g) => g.id));

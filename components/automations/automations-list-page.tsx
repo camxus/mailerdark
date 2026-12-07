@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, Trash2, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AutomationTemplateSelector } from "./automation-template-selector";
@@ -62,7 +64,7 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !automations || automations.length === 0 ? (
           <EmptyState
             title="No automations yet"
@@ -81,9 +83,9 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                   <th className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <MotionTBody className="divide-y divide-line">
                 {automations.map((a) => (
-                  <tr key={a.id} className="hover:bg-canvas">
+                  <MotionTr key={a.id} className="hover:bg-canvas">
                     <td className="px-3 py-2 sm:px-4 sm:py-3">
                       <div>
                         <Link
@@ -138,9 +140,9 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                         </button>
                       </div>
                     </td>
-                  </tr>
+                  </MotionTr>
                 ))}
-              </tbody>
+              </MotionTBody>
             </table>
           </div>
         )}

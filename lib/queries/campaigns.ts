@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-fetch";
 import type { Audience } from "@/lib/validation/campaign.schema";
 import type { JobStatus } from "@prisma/client";
@@ -48,6 +48,7 @@ export type CampaignStats = {
 
 export type CampaignRecipient = {
   id: string;
+  subscriberId: string;
   email: string;
   status: JobStatus;
   sentAt: string | null;
@@ -60,8 +61,19 @@ export type SendCampaignResult = {
   totalRecipients: number;
   sentCount: number;
   failedCount: number;
-  results: { email: string; status: "SENT" | "FAILED"; error?: string }[];
+  results: { email: string; status: "SENT" | "FAILED"; error?: string; provider?: "resend" | "ses" }[];
   remaining: number;
+};
+
+export type AudiencePreview = {
+  count: number;
+  subscribedTotal: number;
+  totalContacts: number;
+  everyone: boolean;
+  sample: { id: string; email: string }[];
+  dailySendLimit: number;
+  sentToday: number;
+  remainingToday: number | null;
 };
 
 const key = {
@@ -277,5 +289,40 @@ export function useExportCampaign(workspaceId: string, id: string) {
       a.remove();
       window.URL.revokeObjectURL(url);
     },
+  });
+}
+
+/**
+ * Who a campaign will go to. Pass the *draft* audience so the count updates
+ * live while the user edits it. Omit `audience` to use the one saved on the
+ * server (what the send dialog needs). It resolves server-side, so "all
+ * subscribers" (the default, an empty audience) is counted for real.
+ */
+export function useAudiencePreview(
+  workspaceId: string,
+  id: string,
+  audience: Audience | undefined,
+  options?: { limit?: number; enabled?: boolean; excludeSent?: boolean }
+) {
+  const limit = options?.limit ?? 10;
+  const excludeSent = options?.excludeSent ?? false;
+  return useQuery({
+    queryKey: [
+      "campaign-audience",
+      workspaceId,
+      id,
+      limit,
+      excludeSent,
+      audience === undefined ? "saved" : JSON.stringify(audience),
+    ],
+    queryFn: () =>
+      apiFetch<AudiencePreview>(`/api/workspaces/${workspaceId}/campaigns/${id}/audience`, {
+        method: "POST",
+        // `audience: undefined` is dropped by JSON.stringify → server uses the saved audience.
+        body: JSON.stringify({ audience, limit, excludeSent }),
+      }),
+    enabled: Boolean(id) && (options?.enabled ?? true),
+    staleTime: 0,
+    placeholderData: keepPreviousData,
   });
 }
