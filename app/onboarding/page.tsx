@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useCreateWorkspace, useWorkspaces } from "@/lib/queries/workspaces";
+import { useCreateWorkspace } from "@/lib/queries/workspaces";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { AuthShell } from "@/components/auth-shell";
@@ -18,23 +18,27 @@ function slugify(value: string) {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { data: workspaces, isLoading } = useWorkspaces();
   const createWorkspace = useCreateWorkspace();
+
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
 
-  // Already have a workspace (e.g. revisiting /onboarding) — skip ahead.
-  useEffect(() => {
-    if (!isLoading && workspaces && workspaces.length > 0) {
-      router.replace(`/w/${workspaces[0].id}`);
-    }
-  }, [isLoading, workspaces, router]);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const workspace = await createWorkspace.mutateAsync({ name, slug });
-    router.push(`/w/${workspace.id}`);
+
+    if (!name.trim() || !slug.trim()) return;
+
+    try {
+      const workspace = await createWorkspace.mutateAsync({
+        name: name.trim(),
+        slug: slug.replace(/^-+|-+$/g, ""),
+      });
+
+      router.push(`/w/${workspace.id}`);
+    } catch {
+      // Error is displayed through FieldError.
+    }
   }
 
   return (
@@ -42,22 +46,28 @@ export default function OnboardingPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <Label htmlFor="name">Workspace name</Label>
+
           <Input
             id="name"
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              if (!slugTouched) setSlug(slugify(e.target.value));
+
+              if (!slugTouched) {
+                setSlug(slugify(e.target.value));
+              }
             }}
             placeholder="Acme Inc."
             required
           />
         </div>
+
         <div>
           <Label htmlFor="slug">Workspace URL</Label>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-1.5 text-sm text-ink-soft">
-            <span className="sm:hidden">mailerdark.app/w/</span>
-            <span className="hidden sm:inline">mailerdark.app/w/</span>
+
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center text-sm text-ink-soft">
+            <span>mailerdark.app/w/</span>
+
             <Input
               id="slug"
               value={slug}
@@ -70,9 +80,24 @@ export default function OnboardingPage() {
             />
           </div>
         </div>
-        <FieldError>{createWorkspace.error?.message}</FieldError>
-        <Button type="submit" loading={createWorkspace.isPending} className="w-full">
-          {createWorkspace.isPending ? "Creating…" : "Create workspace"}
+
+        <FieldError>
+          {createWorkspace.error?.message}
+        </FieldError>
+
+        <Button
+          type="submit"
+          loading={createWorkspace.isPending}
+          disabled={
+            !name.trim() ||
+            !slug.trim() ||
+            createWorkspace.isPending
+          }
+          className="w-full"
+        >
+          {createWorkspace.isPending
+            ? "Creating…"
+            : "Create workspace"}
         </Button>
       </form>
     </AuthShell>
