@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { checkDomainStatus } from "@/lib/dns/verify-domain";
+import { getResendApiKey } from "@/lib/email/sender";
 
 /**
  * One pass of the DnsVerificationWorker (see WORKERS.md): re-checks every
@@ -19,7 +20,8 @@ export async function runDnsVerifierPass(db: PrismaClient) {
     if (!domain.resendDomainId) continue;
 
     try {
-      const result = await checkDomainStatus(domain.resendDomainId, domain.domain);
+      const apiKey = await getResendApiKey(db, domain.workspaceId, domain.resendAccountId);
+      const result = await checkDomainStatus(domain.resendDomainId, domain.domain, apiKey);
       const wasVerified = Boolean(domain.verifiedAt);
 
       await db.sendingDomain.update({

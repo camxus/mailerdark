@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -128,7 +130,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
             className="pl-9 w-full"
           />
         </div>
-        <select
+        <NativeSelect
           value={groupId ?? ""}
           onChange={(e) => { setGroupId(e.target.value || undefined); }}
           className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -139,8 +141,8 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
               {g.name}
             </option>
           ))}
-        </select>
-        <select
+        </NativeSelect>
+        <NativeSelect
           value={status ?? ""}
           onChange={(e) => { setStatus(e.target.value || undefined); }}
           className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -150,7 +152,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
           <option value="UNSUBSCRIBED">Unsubscribed</option>
           <option value="BOUNCED">Bounced</option>
           <option value="CLEANED">Cleaned</option>
-        </select>
+        </NativeSelect>
       </div>
 
       <Card>
@@ -164,10 +166,10 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
           />
         ) : (
           <div className="table-container">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-soft">
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 w-10">
+            <Table className="w-full text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-line text-left text-ink-soft">
+                  <TableHead className="px-3 py-2 sm:px-4 sm:py-3 w-10">
                     <input
                       type="checkbox"
                       checked={allSelected}
@@ -193,8 +195,8 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                           onChange={() => toggleSelect(s.id)}
                           className="h-4 w-4 rounded border border-line bg-surface accent-teal"
                         />
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3">
                         <div>
                           <Link
                             href={`/w/${workspaceId}/subscribers/${s.id}`}
@@ -206,14 +208,14 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                             <SubscriberStatusBadge status={s.status} />
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
                         <SubscriberStatusBadge status={s.status} />
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">
                         {s.groups.length > 0 ? s.groups.map((g) => g.name).join(", ") : "—"}
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                         {new Date(s.createdAt).toLocaleDateString()}
                       </td>
                     </MotionTr>

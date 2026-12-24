@@ -27,23 +27,44 @@ function mapRecordStatus(status: string | undefined): DnsCheckStatus {
   return "PENDING"; // 'pending' | 'not_started' | undefined
 }
 
+/** The domain is active on a different Resend account (or already on this one). */
+export class DomainTakenError extends Error {}
+
 /**
  * Registers a domain with Resend. This is what produces the actual DNS
  * records (SPF TXT/MX, DKIM CNAME/TXT) the person needs to publish — we
  * don't invent record values ourselves, we surface exactly what Resend
  * requires for that specific domain.
+ *
+ * `adoptExisting` links a domain that is already on the account behind
+ * `apiKey` instead of failing. Only pass it for a key the workspace supplied
+ * itself: on the shared RESEND_API_KEY it would let one workspace claim
+ * another's domain.
  */
-export async function registerDomain(domain: string, apiKey?: string): Promise<DomainRegistration> {
+export async function registerDomain(
+  domain: string,
+  apiKey?: string,
+  { adoptExisting = false }: { adoptExisting?: boolean } = {}
+): Promise<DomainRegistration> {
   if (isSesProvider()) {
     const state = await registerSesDomain(domain);
     return { resendDomainId: domain, ...state };
   }
 
   const resend = createResendClient(apiKey);
-  const { data, error } = await resend.domains.create({ name: domain });
+  const created = await resend.domains.create({ name: domain });
+  let data: { id: string; records: NonNullable<typeof created.data>["records"] } | null = created.data;
 
-  if (error || !data) {
-    throw new Error(error?.message ?? "Failed to register domain with Resend.");
+  if (created.error && /(registered|exists) already|already (been )?(registered|exists)/i.test(created.error.message)) {
+    const existingId = adoptExisting ? await findDomainId(resend, domain) : null;
+    if (!existingId) throw new DomainTakenError(created.error.message);
+    const existing = await resend.domains.get(existingId);
+    if (existing.error) throw new Error(existing.error.message);
+    data = existing.data;
+  }
+
+  if (!data) {
+    throw new Error(created.error?.message ?? "Failed to register domain with Resend.");
   }
 
   const spfRecord = data.records.find((r) => r.record === "SPF");
@@ -55,6 +76,18 @@ export async function registerDomain(domain: string, apiKey?: string): Promise<D
     spfStatus: mapRecordStatus(spfRecord?.status),
     dkimStatus: mapRecordStatus(dkimRecord?.status),
   };
+}
+
+async function findDomainId(resend: ReturnType<typeof createResendClient>, domain: string): Promise<string | null> {
+  let after: string | undefined;
+  do {
+    const { data, error } = await resend.domains.list({ limit: 100, ...(after ? { after } : {}) });
+    if (error) throw new Error(error.message);
+    const match = data.data.find((d) => d.name.toLowerCase() === domain.toLowerCase());
+    if (match) return match.id;
+    after = data.has_more ? data.data.at(-1)?.id : undefined;
+  } while (after);
+  return null;
 }
 
 /**
@@ -120,5 +153,7 @@ export async function removeDomain(resendDomainId: string, apiKey?: string): Pro
     return;
   }
   const resend = createResendClient(apiKey);
-  await resend.domains.remove(resendDomainId);
+  // The SDK reports failures in the result rather than throwing.
+  const { error } = await resend.domains.remove(resendDomainId);
+  if (error && error.name !== "not_found") throw new Error(error.message);
 }

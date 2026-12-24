@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -100,17 +101,17 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           </Badge>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">
                       {triggerLabels[a.triggerType] ?? a.triggerType}
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
                       <Badge tone={statusTone[a.status as AutomationStatus]}>
                         {a.status.toLowerCase()}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{a.activeRuns}</td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{a.activeRuns}</TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => router.push(`/w/${workspaceId}/automations/${a.id}/build`)}
@@ -128,8 +129,8 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           <Trash2 size={15} />
                         </button>
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 lg:hidden">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 lg:hidden">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => router.push(`/w/${workspaceId}/automations/${a.id}/build`)}

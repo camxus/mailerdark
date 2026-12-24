@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { Send, StopCircle, Wand2, RotateCcw } from "lucide-react";
@@ -121,7 +123,7 @@ export function AiEditorPanel({
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <Badge tone="teal">AI</Badge>
         {models && models.length > 1 ? (
-          <select
+          <NativeSelect
             value={activeModel}
             onChange={(e) => setSelectedModel(e.target.value)}
             className="flex-1 rounded border border-line bg-surface px-2 py-1 text-xs text-ink"
@@ -129,7 +131,7 @@ export function AiEditorPanel({
             {models.map((m) => (
               <option key={m.id} value={m.id}>{m.name}</option>
             ))}
-          </select>
+          </NativeSelect>
         ) : (
           <span className="flex-1 truncate text-xs text-ink-soft">{activeModel}</span>
         )}
@@ -199,7 +201,7 @@ export function AiEditorPanel({
 
       {/* Prompt input */}
       <div className="border-t border-line p-3 space-y-2">
-        <textarea
+        <Textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {

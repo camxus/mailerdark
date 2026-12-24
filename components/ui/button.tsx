@@ -5,7 +5,21 @@ import { motion, type HTMLMotionProps } from "framer-motion";
 import { cx } from "@/lib/cx";
 import { Spinner } from "@/components/ui/spinner";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+export const buttonVariants = cva(
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary text-primary-foreground hover:bg-primary/85",
+        secondary: "border border-input bg-transparent hover:bg-accent",
+        ghost: "text-muted-foreground hover:bg-accent hover:text-foreground",
+        danger: "bg-destructive text-white hover:bg-destructive/90",
+      },
+      size: { default: "h-9 px-4", sm: "h-8 px-3", lg: "h-11 px-6", icon: "size-9" },
+    },
+    defaultVariants: { variant: "primary", size: "default" },
+  }
+);
 
 const variants: Record<Variant, string> = {
   primary: "bg-teal text-white hover:bg-teal-dark",

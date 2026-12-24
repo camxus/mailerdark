@@ -77,7 +77,7 @@ export function SubscriberDetailPage({
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <select
+          <NativeSelect
             value={subscriber.status}
             onChange={(e) => updateSubscriber.mutate({ status: e.target.value as never })}
             className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -86,7 +86,7 @@ export function SubscriberDetailPage({
             <option value="UNSUBSCRIBED">Unsubscribed</option>
             <option value="BOUNCED">Bounced</option>
             <option value="CLEANED">Cleaned</option>
-          </select>
+          </NativeSelect>
           <Button variant="danger" onClick={handleDelete} className="w-full sm:w-auto">
             <Trash2 size={15} /> Remove
           </Button>

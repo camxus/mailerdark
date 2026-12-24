@@ -9,9 +9,12 @@ import { Modal } from "@/components/ui/modal";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  useDomains, useAddDomain, useVerifyDomain, useDeleteDomain,
+  useDomains, useAddDomain, useVerifyDomain, useDeleteDomain, useMoveDomain,
   type SendingDomain, type DnsStatus, type DnsRecord,
 } from "@/lib/queries/domains";
+import { NativeSelect } from "@/components/ui/native-select";
+import { useResendAccounts, type ResendAccount } from "@/lib/queries/resend-accounts";
+import { ResendAccountsCard } from "@/components/domains/resend-accounts-card";
 
 const statusTone: Record<DnsStatus, "amber" | "green" | "red"> = {
   PENDING: "amber",
@@ -22,6 +25,8 @@ const statusTone: Record<DnsStatus, "amber" | "green" | "red"> = {
 export function DomainsPage({ workspaceId }: { workspaceId: string }) {
   const { data: domains, isLoading } = useDomains(workspaceId);
   const deleteDomain = useDeleteDomain(workspaceId);
+  const { data: resend } = useResendAccounts(workspaceId);
+  const accounts = resend?.accounts ?? [];
   const [showAdd, setShowAdd] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -55,6 +60,7 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
                 key={d.id}
                 workspaceId={workspaceId}
                 domain={d}
+                accounts={accounts}
                 expanded={expandedId === d.id}
                 onToggleExpand={() => setExpandedId(expandedId === d.id ? null : d.id)}
                 onDelete={() => {
@@ -68,7 +74,11 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
         )}
       </Card>
 
-      {showAdd && <AddDomainDialog workspaceId={workspaceId} onClose={() => setShowAdd(false)} />}
+      {resend?.enabled && <ResendAccountsCard workspaceId={workspaceId} accounts={accounts} />}
+
+      {showAdd && (
+        <AddDomainDialog workspaceId={workspaceId} accounts={accounts} onClose={() => setShowAdd(false)} />
+      )}
     </div>
   );
 }
@@ -76,17 +86,26 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
 function DomainRow({
   workspaceId,
   domain,
+  accounts,
   expanded,
   onToggleExpand,
   onDelete,
 }: {
   workspaceId: string;
   domain: SendingDomain;
+  accounts: ResendAccount[];
   expanded: boolean;
   onToggleExpand: () => void;
   onDelete: () => void;
 }) {
   const verifyDomain = useVerifyDomain(workspaceId);
+  const moveDomain = useMoveDomain(workspaceId);
+
+  function move(resendAccountId: string | null) {
+    const target = accounts.find((a) => a.id === resendAccountId)?.name ?? "the default account";
+    const warning = `Move ${domain.domain} to ${target}? It may stop sending until you publish its new DNS records.`;
+    if (confirm(warning)) moveDomain.mutate({ id: domain.id, resendAccountId });
+  }
 
   return (
     <li>
@@ -100,6 +119,16 @@ function DomainRow({
           </div>
         </button>
         <div className="flex items-center gap-1">
+          {accounts.length > 0 && (
+            <AccountSelect
+              aria-label={`Resend account for ${domain.domain}`}
+              className="mr-1 max-w-40"
+              accounts={accounts}
+              value={domain.resendAccountId}
+              onChange={move}
+              disabled={moveDomain.isPending}
+            />
+          )}
           <button
             onClick={() => verifyDomain.mutate(domain.id)}
             disabled={verifyDomain.isPending}
@@ -113,6 +142,10 @@ function DomainRow({
           </button>
         </div>
       </div>
+
+      {moveDomain.error && (
+        <p className="px-4 pb-2 text-xs text-red">{moveDomain.error.message}</p>
+      )}
 
       {verifyDomain.error && (
         <p className="px-4 pb-2 text-xs text-red">{verifyDomain.error.message}</p>
@@ -170,13 +203,42 @@ function DnsRecordRow({ record }: { record: DnsRecord }) {
   );
 }
 
-function AddDomainDialog({ workspaceId, onClose }: { workspaceId: string; onClose: () => void }) {
+function AccountSelect({
+  accounts,
+  value,
+  onChange,
+  ...props
+}: Omit<React.ComponentProps<"select">, "value" | "onChange"> & {
+  accounts: ResendAccount[];
+  value: string | null;
+  onChange: (resendAccountId: string | null) => void;
+}) {
+  return (
+    <NativeSelect {...props} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+      <option value="">Default account</option>
+      {accounts.map((a) => (
+        <option key={a.id} value={a.id}>{a.name}</option>
+      ))}
+    </NativeSelect>
+  );
+}
+
+function AddDomainDialog({
+  workspaceId,
+  accounts,
+  onClose,
+}: {
+  workspaceId: string;
+  accounts: ResendAccount[];
+  onClose: () => void;
+}) {
   const [domain, setDomain] = useState("");
+  const [resendAccountId, setResendAccountId] = useState<string | null>(null);
   const addDomain = useAddDomain(workspaceId);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await addDomain.mutateAsync(domain);
+    await addDomain.mutateAsync({ domain, resendAccountId });
     onClose();
   }
 
@@ -197,6 +259,18 @@ function AddDomainDialog({ workspaceId, onClose }: { workspaceId: string; onClos
             is recommended so this doesn&apos;t affect your main domain&apos;s email.
           </p>
         </div>
+        {accounts.length > 0 && (
+          <div>
+            <Label htmlFor="resendAccount">Resend account</Label>
+            <AccountSelect
+              id="resendAccount"
+              className="w-full"
+              accounts={accounts}
+              value={resendAccountId}
+              onChange={setResendAccountId}
+            />
+          </div>
+        )}
         <FieldError>{addDomain.error?.message}</FieldError>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>

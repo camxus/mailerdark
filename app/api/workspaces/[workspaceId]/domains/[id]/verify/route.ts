@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { ok, fail, withErrorHandling } from "@/lib/api/response";
 import { requireWorkspaceAccess } from "@/lib/auth/require-workspace-access";
 import { checkDomainStatus } from "@/lib/dns/verify-domain";
+import { getResendApiKey } from "@/lib/email/sender";
 
 export const maxDuration = 30;
 
@@ -18,13 +19,11 @@ export const POST = withErrorHandling(async (req: Request, { params }: RoutePara
     return fail(409, "NOT_REGISTERED", "This domain was never registered with the email provider.");
   }
 
-  const [settings] = await Promise.all([
-    db.workspaceSettings.findUnique({ where: { workspaceId } }),
-  ]);
+  const apiKey = await getResendApiKey(db, workspaceId, domain.resendAccountId);
 
   let result;
   try {
-    result = await checkDomainStatus(domain.resendDomainId, domain.domain, settings?.resendApiKey || undefined);
+    result = await checkDomainStatus(domain.resendDomainId, domain.domain, apiKey);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to verify domain.";
     return fail(502, "PROVIDER_ERROR", message);

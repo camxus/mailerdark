@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { NotFoundError } from "@/lib/api/response";
 import { resolveAudience } from "@/lib/audience/resolve";
 import { renderCampaignEmail } from "@/lib/email/render";
-import { getEmailProvider } from "@/lib/email/get-provider";
+import { getProviderForSender } from "@/lib/email/sender";
 import { EmailProviderError } from "@/lib/email/provider";
 import { publishEvent } from "@/lib/events/publish";
 
@@ -171,7 +171,7 @@ async function sendSubscribers(
     }),
   ]);
 
-  const provider = getEmailProvider(settings?.resendApiKey || undefined);
+  const provider = await getProviderForSender(db, workspaceId, campaign.fromEmail);
 
   const limit = settings?.dailySendLimit ?? 100;
   if (limit > 0 && sentToday >= limit) {

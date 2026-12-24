@@ -3,6 +3,8 @@ import { ok, fail, withErrorHandling } from "@/lib/api/response";
 import { requireWorkspaceAccess } from "@/lib/auth/require-workspace-access";
 import { createDomainSchema } from "@/lib/validation/domain.schema";
 import { registerDomain } from "@/lib/dns/verify-domain";
+import { getResendApiKey } from "@/lib/email/sender";
+import { isSesProvider } from "@/lib/email/get-provider";
 
 export const maxDuration = 30;
 
@@ -28,17 +30,16 @@ export const POST = withErrorHandling(async (req: Request, { params }: RoutePara
 
   const body = createDomainSchema.parse(await req.json());
 
-  const [existing, settings] = await Promise.all([
-    db.sendingDomain.findUnique({
-      where: { workspaceId_domain: { workspaceId, domain: body.domain } },
-    }),
-    db.workspaceSettings.findUnique({ where: { workspaceId } }),
-  ]);
+  const resendAccountId = isSesProvider() ? null : (body.resendAccountId ?? null);
+  const existing = await db.sendingDomain.findUnique({
+    where: { workspaceId_domain: { workspaceId, domain: body.domain } },
+  });
   if (existing) return fail(409, "DOMAIN_EXISTS", "This domain is already added.");
 
   let registration;
   try {
-    registration = await registerDomain(body.domain, settings?.resendApiKey || undefined);
+    const apiKey = await getResendApiKey(db, workspaceId, resendAccountId);
+    registration = await registerDomain(body.domain, apiKey, { adoptExisting: resendAccountId !== null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to register domain.";
     return fail(502, "PROVIDER_ERROR", message);
@@ -48,6 +49,7 @@ export const POST = withErrorHandling(async (req: Request, { params }: RoutePara
     data: {
       workspaceId,
       domain: body.domain,
+      resendAccountId,
       resendDomainId: registration.resendDomainId,
       dnsRecords: registration.dnsRecords as object,
       spfStatus: registration.spfStatus,

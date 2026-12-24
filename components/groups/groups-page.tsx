@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -67,10 +68,10 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
                         </Link>
                         <div className="mt-1 sm:hidden text-xs text-ink-soft">{g.description || "—"}</div>
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">{g.description || "—"}</td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">{g.subscriberCount}</td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">{g.description || "—"}</TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">{g.subscriberCount}</TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => setDialogGroup(g)}

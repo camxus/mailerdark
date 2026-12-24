@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ function AddFieldDialog({ workspaceId, onClose }: { workspaceId: string; onClose
         </div>
         <div>
           <Label htmlFor="type">Type</Label>
-          <select
+          <NativeSelect
             id="type"
             value={type}
             onChange={(e) => setType(e.target.value as typeof type)}
@@ -128,7 +129,7 @@ function AddFieldDialog({ workspaceId, onClose }: { workspaceId: string; onClose
             <option value="NUMBER">Number</option>
             <option value="DATE">Date</option>
             <option value="BOOLEAN">True/false</option>
-          </select>
+          </NativeSelect>
         </div>
         <FieldError>{createField.error?.message}</FieldError>
         <div className="flex justify-end gap-2 pt-1">

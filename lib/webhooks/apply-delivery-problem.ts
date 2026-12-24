@@ -4,6 +4,8 @@ import { publishEvent } from "@/lib/events/publish";
 
 export type DeliveryProblem = {
   providerMessageId: string;
+  /** Limits the match to one workspace (webhooks signed with a workspace's own secret). */
+  workspaceId?: string;
   type: "BOUNCE" | "COMPLAINT" | "FAILED";
   /**
    * Bounces only. Hard (permanent) bounces suppress the subscriber; soft/transient
@@ -21,7 +23,7 @@ export type DeliveryProblem = {
  * Returns false if the message id doesn't map to one of our EmailJobs.
  */
 export async function applyDeliveryProblem(input: DeliveryProblem): Promise<boolean> {
-  const job = await db.emailJob.findFirst({ where: { providerMessageId: input.providerMessageId } });
+  const job = await db.emailJob.findFirst({ where: { providerMessageId: input.providerMessageId, workspaceId: input.workspaceId } });
   if (!job) return false;
 
   if (input.type === "FAILED") {

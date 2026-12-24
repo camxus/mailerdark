@@ -183,8 +183,8 @@ export function AudienceFilter({
                         {f.label}
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </NativeSelect>
+                  <NativeSelect
                     value={filter.operator}
                     onChange={(e) =>
                       updateFilter(index, { operator: e.target.value as FieldFilter["operator"] })
@@ -196,7 +196,7 @@ export function AudienceFilter({
                         {label}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                   {filter.operator !== "is_set" && filter.operator !== "is_not_set" && (
                     <Input
                       value={String(filter.value ?? "")}

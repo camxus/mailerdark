@@ -129,7 +129,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
                 {modelsLoading ? (
                   <p className="text-xs text-ink-soft">Loading models…</p>
                 ) : models && models.length > 0 ? (
-                  <select
+                  <NativeSelect
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -140,7 +140,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
                         {m.pricing?.prompt ? ` — $${(Number(m.pricing.prompt) * 1_000_000).toFixed(2)}/M tokens` : ""}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 ) : (
                   <p className="text-xs text-ink-soft">Save your key first, then refresh to load models.</p>
                 )}

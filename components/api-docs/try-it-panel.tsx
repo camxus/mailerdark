@@ -1,5 +1,6 @@
 "use client";
 
+import { Textarea } from "@/components/ui/textarea";
 import { useMemo, useState } from "react";
 import { Play, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export function TryItPanel({
       {endpoint.requestBodyExample && (
         <div>
           <Label htmlFor={`${endpoint.id}-body`}>Request body (JSON)</Label>
-          <textarea
+          <Textarea
             id={`${endpoint.id}-body`}
             value={body}
             onChange={(e) => setBody(e.target.value)}

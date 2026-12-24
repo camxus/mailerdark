@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -89,20 +90,20 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                           <Badge tone={statusTone[c.status]}>{c.status.toLowerCase()}</Badge>
                         </div>
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
                       <Badge tone={statusTone[c.status]}>{c.status.toLowerCase()}</Badge>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
                       <div className="h-12 w-24 overflow-hidden rounded border border-line bg-canvas">
                         <LazyPreview
                           title={`Preview of ${c.subject || "campaign"}`}
                           src={`/w/${workspaceId}/campaigns/${c.id}/preview`}
                         />
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{c.jobCount || "—"}</td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{c.jobCount || "—"}</TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                       {new Date(c.createdAt).toLocaleDateString()}
                     </td>
                   </MotionTr>

@@ -1,5 +1,7 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useMemo, useState } from "react";
 import { Upload } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
@@ -215,7 +217,7 @@ export function ImportSubscribersDialog({
           <>
             <div>
               <Label htmlFor="emailColumn">Email column</Label>
-              <select
+              <NativeSelect
                 id="emailColumn"
                 value={emailColumn ?? ""}
                 onChange={(e) => setEmailColumn(e.target.value || null)}
@@ -227,7 +229,7 @@ export function ImportSubscribersDialog({
                     {h}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </div>
 
             <div>
@@ -254,7 +256,7 @@ export function ImportSubscribersDialog({
                       </label>
                       {isSelected && (
                         <div className="ml-6">
-                          <select
+                          <NativeSelect
                             value={mapping ? (mapping.type === "existing" ? `existing:${mapping.fieldKey}` : "new") : "new"}
                             onChange={(e) => {
                               const value = e.target.value;
@@ -278,7 +280,7 @@ export function ImportSubscribersDialog({
                                 </optgroup>
                               </>
                             )}
-                          </select>
+                          </NativeSelect>
                         </div>
                       )}
                     </div>
@@ -323,28 +325,28 @@ export function ImportSubscribersDialog({
               <div>
                 <Label>Preview</Label>
                 <div className="mt-1.5 overflow-x-auto rounded-md border border-line">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-line bg-canvas text-left text-ink-soft">
+                  <Table className="w-full text-sm">
+                    <TableHeader>
+                      <TableRow className="border-b border-line bg-canvas text-left text-ink-soft">
                         {headers.map((h) => (
-                          <th key={h} className="px-3 py-2 font-medium">
+                          <TableHead key={h} className="px-3 py-2 font-medium">
                             {h}
-                          </th>
+                          </TableHead>
                         ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line">
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody className="divide-y divide-line">
                       {previewRows.map((row, i) => (
-                        <tr key={i} className="hover:bg-canvas">
+                        <TableRow key={i} className="hover:bg-canvas">
                           {row.map((cell, j) => (
-                            <td key={j} className="px-3 py-2 text-ink">
+                            <TableCell key={j} className="px-3 py-2 text-ink">
                               {cell}
-                            </td>
+                            </TableCell>
                           ))}
-                        </tr>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 </div>
                 <p className="mt-1 text-xs text-ink-soft">
                   Showing first {previewRows.length} of {parseCsv(csvText).rows.length} rows.

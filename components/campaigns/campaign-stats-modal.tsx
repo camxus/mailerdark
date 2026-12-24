@@ -1,5 +1,6 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -91,39 +92,39 @@ export function CampaignStatsModal({
         </div>
 
         <div className="table-container">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line text-left text-ink-soft">
-                <th className="px-3 py-2 font-medium">Email</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 font-medium hidden sm:table-cell">Sent At</th>
-                <th className="px-3 py-2 font-medium text-right">Opens</th>
-                <th className="px-3 py-2 font-medium text-right">Clicks</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
+          <Table className="w-full text-sm">
+            <TableHeader>
+              <TableRow className="border-b border-line text-left text-ink-soft">
+                <TableHead className="px-3 py-2 font-medium">Email</TableHead>
+                <TableHead className="px-3 py-2 font-medium">Status</TableHead>
+                <TableHead className="px-3 py-2 font-medium hidden sm:table-cell">Sent At</TableHead>
+                <TableHead className="px-3 py-2 font-medium text-right">Opens</TableHead>
+                <TableHead className="px-3 py-2 font-medium text-right">Clicks</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-line">
               {filtered?.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-3 py-6 text-center text-sm text-ink-soft">
+                <TableRow>
+                  <TableCell colSpan={5} className="px-3 py-6 text-center text-sm text-ink-soft">
                     No recipients match this filter.
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               )}
               {filtered?.map((r) => (
-                <tr key={r.id} className="hover:bg-canvas">
-                  <td className="px-3 py-2 text-ink">{r.email}</td>
-                  <td className="px-3 py-2">
+                <TableRow key={r.id} className="hover:bg-canvas">
+                  <TableCell className="px-3 py-2 text-ink">{r.email}</TableCell>
+                  <TableCell className="px-3 py-2">
                     <Badge tone={statusTone[r.status] ?? "neutral"}>{r.status.toLowerCase()}</Badge>
-                  </td>
-                  <td className="px-3 py-2 text-ink-soft hidden sm:table-cell">
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-ink-soft hidden sm:table-cell">
                     {r.sentAt ? new Date(r.sentAt).toLocaleString() : "—"}
-                  </td>
-                  <td className="px-3 py-2 text-right text-ink-soft">{r.opens}</td>
-                  <td className="px-3 py-2 text-right text-ink-soft">{r.clicks}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-3 py-2 text-right text-ink-soft">{r.opens}</TableCell>
+                  <TableCell className="px-3 py-2 text-right text-ink-soft">{r.clicks}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </div>
     </Modal>
