@@ -1,10 +1,13 @@
 "use client";
 
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Plus, Trash2, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { AutomationTemplateSelector } from "./automation-template-selector";
@@ -62,7 +65,7 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !automations || automations.length === 0 ? (
           <EmptyState
             title="No automations yet"
@@ -81,9 +84,9 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                   <th className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <MotionTBody className="divide-y divide-line">
                 {automations.map((a) => (
-                  <tr key={a.id} className="hover:bg-canvas">
+                  <MotionTr key={a.id} className="hover:bg-canvas">
                     <td className="px-3 py-2 sm:px-4 sm:py-3">
                       <div>
                         <Link
@@ -99,16 +102,16 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">
                       {triggerLabels[a.triggerType] ?? a.triggerType}
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden md:table-cell">
                       <Badge tone={statusTone[a.status as AutomationStatus]}>
                         {a.status.toLowerCase()}
                       </Badge>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{a.activeRuns}</td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{a.activeRuns}</TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => router.push(`/w/${workspaceId}/automations/${a.id}/build`)}
@@ -126,8 +129,8 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           <Trash2 size={15} />
                         </button>
                       </div>
-                    </td>
-                    <td className="px-3 py-2 sm:px-4 sm:py-3 lg:hidden">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 sm:px-4 sm:py-3 lg:hidden">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => router.push(`/w/${workspaceId}/automations/${a.id}/build`)}
@@ -137,10 +140,10 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           {a.status === "ACTIVE" ? <Pause size={15} /> : <Play size={15} />}
                         </button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </MotionTr>
                 ))}
-              </tbody>
+              </MotionTBody>
             </table>
           </div>
         )}

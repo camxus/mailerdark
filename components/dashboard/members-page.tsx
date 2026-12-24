@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { MotionList, MotionLi } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Input, FieldError } from "@/components/ui/input";
 import { useMembers, useAddMember } from "@/lib/queries/members";
 
@@ -27,16 +29,16 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : (
-          <ul className="divide-y divide-line">
+          <MotionList className="divide-y divide-line">
             {members?.map((m) => (
-              <li key={m.userId} className="flex flex-col sm:flex-row sm:items-center justify-between px-3 py-3 sm:px-4 sm:py-3 gap-2">
+              <MotionLi key={m.userId} className="flex flex-col sm:flex-row sm:items-center justify-between px-3 py-3 sm:px-4 sm:py-3 gap-2">
                 <span className="text-sm text-ink truncate">{m.email}</span>
                 <Badge tone={m.role === "OWNER" ? "teal" : "neutral"}>{m.role.toLowerCase()}</Badge>
-              </li>
+              </MotionLi>
             ))}
-          </ul>
+          </MotionList>
         )}
       </Card>
 
@@ -58,7 +60,7 @@ export function MembersPage({ workspaceId }: { workspaceId: string }) {
             />
             <FieldError>{addMember.error?.message}</FieldError>
           </div>
-          <Button type="submit" disabled={addMember.isPending} className="w-full sm:w-auto">
+          <Button type="submit" loading={addMember.isPending} className="w-full sm:w-auto">
             {addMember.isPending ? "Adding…" : "Add"}
           </Button>
         </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -26,7 +27,7 @@ export function CampaignComposePage({ workspaceId, campaignId }: { workspaceId: 
   const { data: campaign, isLoading } = useCampaign(workspaceId, campaignId);
 
   if (isLoading || !campaign) {
-    return <p className="text-sm text-ink-soft">Loading…</p>;
+    return <FormSkeleton fields={2} />;
   }
 
   return (
@@ -52,23 +53,40 @@ function CampaignComposeForm({
 }) {
   const updateCampaign = useUpdateCampaign(workspaceId, campaignId);
   const previewCampaign = usePreviewCampaign(workspaceId, campaignId);
+  const { mutateAsync: saveContent } = updateCampaign;
+  const { mutateAsync: renderPreview } = previewCampaign;
   const [htmlContent, setHtmlContent] = useState(campaign.htmlContent);
   const [previewHtml, setPreviewHtml] = useState<string | null>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isLive = campaign.status !== "DRAFT";
 
+  const latest = useRef(htmlContent);
+  const lastSaved = useRef(campaign.htmlContent);
   useEffect(() => {
-    if (isLive) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(async () => {
-      await updateCampaign.mutateAsync({ htmlContent });
-      const result = await previewCampaign.mutateAsync({}).catch(() => null);
+    latest.current = htmlContent;
+  });
+
+  // Debounced save, only when the content really changed. (Depending on the
+  // mutation objects re-ran this every render and saved in a loop.)
+  useEffect(() => {
+    if (isLive || htmlContent === lastSaved.current) return;
+    const timer = setTimeout(async () => {
+      const content = latest.current;
+      await saveContent({ htmlContent: content });
+      lastSaved.current = content;
+      const result = await renderPreview({}).catch(() => null);
       if (result) setPreviewHtml(result.html);
     }, 1500);
+    return () => clearTimeout(timer);
+  }, [htmlContent, isLive, saveContent, renderPreview]);
+
+  // Leaving the page within the debounce window must not drop the last edits.
+  useEffect(() => {
     return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
+      if (!isLive && latest.current !== lastSaved.current) {
+        void saveContent({ htmlContent: latest.current });
+      }
     };
-  }, [htmlContent, campaign.id, isLive, updateCampaign, previewCampaign]);
+  }, [isLive, saveContent]);
 
   return (
     <div className="space-y-4">

@@ -164,8 +164,6 @@ create policy "api_keys_select" on public.api_keys
 create policy "events_select" on public.events
   for select using (public.is_workspace_member(workspace_id));
 
--- workspace_settings — RLS policy (added with WorkspaceSettings model)
+-- workspace_settings — holds API keys, so RLS is on with no policies: only the
+-- app's server routes (Prisma) can reach it, never the browser's anon key.
 alter table public.workspace_settings enable row level security;
-create policy "workspace_settings_rw" on public.workspace_settings
-  for all using (public.is_workspace_member(workspace_id))
-  with check (public.is_workspace_member(workspace_id));

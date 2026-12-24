@@ -24,6 +24,12 @@ export type GeneralSettings = {
 export type SendingSettings = {
   resendApiKeyMasked: string;
   resendApiKeySet: boolean;
+  providers: {
+    mode: "auto" | "resend" | "ses";
+    resend: { configured: boolean; source: "workspace" | "environment" | null };
+    ses: { configured: boolean };
+    order: ("resend" | "ses")[];
+  };
 };
 
 export type AiModel = {

@@ -1,10 +1,17 @@
 "use client";
 
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { useFields } from "@/lib/queries/fields";
+import { ColumnPicker } from "./column-picker";
+import { useVisibleColumns } from "./use-visible-columns";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Search, Plus, Upload, Trash2, X, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionTBody, MotionTr } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +24,12 @@ import { ImportSubscribersDialog } from "./import-subscribers-dialog";
 
 const PAGE_SIZE = 25;
 
+function formatValue(value: unknown): string {
+  if (value === undefined || value === null || value === "") return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  return String(value);
+}
+
 export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
   const searchParams = useSearchParams();
   const [search, setSearch] = useState("");
@@ -24,20 +37,31 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
     searchParams.get("groupId") ?? undefined
   );
   const [status, setStatus] = useState<string | undefined>();
-  const [cursor, setCursor] = useState<string | undefined>();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
 
-  const { data, isLoading, refetch } = useSubscribers(workspaceId, {
-    search, groupId, status, cursor, limit: PAGE_SIZE,
-  });
+  const { data, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useSubscribers(
+    workspaceId,
+    { search, groupId, status, limit: PAGE_SIZE }
+  );
   const batchDelete = useBatchDeleteSubscribers(workspaceId);
   const { data: groups } = useGroups(workspaceId);
+  const { data: fields } = useFields(workspaceId);
+  const [visibleKeys, toggleColumn] = useVisibleColumns(workspaceId);
 
   const pageSubscribers = data?.subscribers ?? [];
   const stats = data?.stats;
-  const hasMore = Boolean(data?.nextCursor);
+  const hasMore = Boolean(hasNextPage);
+
+  // Defined fields, plus any keys on loaded subscribers that have no field (e.g. from older imports).
+  const columns = [...(fields ?? []).map((field) => ({ key: field.key, label: field.label }))];
+  for (const subscriber of pageSubscribers) {
+    for (const key of Object.keys(subscriber.customFields ?? {})) {
+      if (!columns.some((c) => c.key === key)) columns.push({ key, label: key });
+    }
+  }
+  const visibleColumns = columns.filter((c) => visibleKeys.includes(c.key));
 
   const selectedCount = selectedIds.size;
   const allSelected = pageSubscribers.length > 0 && selectedCount === pageSubscribers.length;
@@ -121,39 +145,42 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
           <Input
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setCursor(undefined); }}
+            onChange={(e) => { setSearch(e.target.value); }}
             placeholder="Search by email"
             className="pl-9 w-full"
           />
         </div>
-        <select
-          value={groupId ?? ""}
-          onChange={(e) => { setGroupId(e.target.value || undefined); setCursor(undefined); }}
-          className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
-        >
-          <option value="">All groups</option>
-          {groups?.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-        <select
-          value={status ?? ""}
-          onChange={(e) => { setStatus(e.target.value || undefined); setCursor(undefined); }}
-          className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
-        >
-          <option value="">All statuses</option>
-          <option value="SUBSCRIBED">Subscribed</option>
-          <option value="UNSUBSCRIBED">Unsubscribed</option>
-          <option value="BOUNCED">Bounced</option>
-          <option value="CLEANED">Cleaned</option>
-        </select>
+        <Select value={groupId ?? "all"} onValueChange={(v) => setGroupId(v === "all" ? undefined : v)}>
+          <SelectTrigger aria-label="Filter by group" className="w-full sm:w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All groups</SelectItem>
+            {groups?.map((g) => (
+              <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={status ?? "all"} onValueChange={(v) => setStatus(v === "all" ? undefined : v)}>
+          <SelectTrigger aria-label="Filter by status" className="w-full sm:w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="SUBSCRIBED">Subscribed</SelectItem>
+            <SelectItem value="UNSUBSCRIBED">Unsubscribed</SelectItem>
+            <SelectItem value="BOUNCED">Bounced</SelectItem>
+            <SelectItem value="CLEANED">Cleaned</SelectItem>
+          </SelectContent>
+        </Select>
+        <div className="sm:ml-auto">
+          <ColumnPicker columns={columns} selected={visibleKeys} onToggle={toggleColumn} />
+        </div>
       </div>
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !data || pageSubscribers.length === 0 ? (
           <EmptyState
             title="No subscribers found"
@@ -162,28 +189,31 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
           />
         ) : (
           <div className="table-container">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-ink-soft">
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 w-10">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded border border-line bg-surface accent-teal"
-                    />
-                  </th>
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Email</th>
+            <Table className="w-full text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-line text-left text-ink-soft">
+                      <TableHead className="px-3 py-2 sm:px-4 sm:py-3 w-10">
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          className="h-4 w-4 rounded border border-line bg-surface accent-teal"
+                        />
+                      </TableHead>
+                      <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Email</th>
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden sm:table-cell">Status</th>
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden md:table-cell">Groups</th>
+                  {visibleColumns.map((c) => (
+                    <th key={c.key} className="px-3 py-2 sm:px-4 sm:py-3 font-medium whitespace-nowrap">{c.label}</th>
+                  ))}
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Added</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
+                </TableRow>
+              </TableHeader>
+              <MotionTBody className="divide-y divide-line">
                 {pageSubscribers.map((s) => {
                   const checked = selectedIds.has(s.id);
                   return (
-                    <tr key={s.id} className={checked ? "bg-teal-soft/40" : "hover:bg-canvas"}>
+                    <MotionTr key={s.id} className={checked ? "bg-teal-soft/40" : "hover:bg-canvas"}>
                       <td className="px-3 py-2 sm:px-4 sm:py-3">
                         <input
                           type="checkbox"
@@ -192,7 +222,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                           className="h-4 w-4 rounded border border-line bg-surface accent-teal"
                         />
                       </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3">
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3">
                         <div>
                           <Link
                             href={`/w/${workspaceId}/subscribers/${s.id}`}
@@ -204,22 +234,27 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                             <SubscriberStatusBadge status={s.status} />
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
                         <SubscriberStatusBadge status={s.status} />
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">
                         {s.groups.length > 0 ? s.groups.map((g) => g.name).join(", ") : "—"}
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
+                      </TableCell>
+                      {visibleColumns.map((c) => (
+                        <TableCell key={c.key} className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft max-w-60 truncate">
+                          {formatValue(s.customFields?.[c.key])}
+                        </TableCell>
+                      ))}
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                         {new Date(s.createdAt).toLocaleDateString()}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </MotionTr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+               </MotionTBody>
+             </Table>
+           </div>
         )}
       </Card>
 
@@ -227,11 +262,12 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
         <div className="flex justify-center">
           <Button
             variant="secondary"
-            onClick={() => setCursor(data!.nextCursor!)}
+            onClick={() => void fetchNextPage()}
+            loading={isFetchingNextPage}
             disabled={isLoading}
             className="gap-1"
           >
-            Load more <ChevronDown size={16} />
+            {isFetchingNextPage ? "Loading…" : <>Load more <ChevronDown size={16} /></>}
           </Button>
         </div>
       )}

@@ -1,10 +1,12 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { Check, AlertCircle, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useAiSettings, useUpdateAiSettings, useAiModels } from "@/lib/queries/settings";
 
 export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
@@ -44,7 +46,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
     setTimeout(() => setSaved(false), 3000);
   }
 
-  if (isLoading) return <p className="text-sm text-ink-soft">Loading…</p>;
+  if (isLoading) return <FormSkeleton fields={3} />;
 
   return (
     <div className="space-y-6">
@@ -128,7 +130,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
                 {modelsLoading ? (
                   <p className="text-xs text-ink-soft">Loading models…</p>
                 ) : models && models.length > 0 ? (
-                  <select
+                  <NativeSelect
                     value={selectedModel}
                     onChange={(e) => setSelectedModel(e.target.value)}
                     className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -139,7 +141,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
                         {m.pricing?.prompt ? ` — $${(Number(m.pricing.prompt) * 1_000_000).toFixed(2)}/M tokens` : ""}
                       </option>
                     ))}
-                  </select>
+                  </NativeSelect>
                 ) : (
                   <p className="text-xs text-ink-soft">Save your key first, then refresh to load models.</p>
                 )}
@@ -201,7 +203,7 @@ export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
         <FieldError>{null}</FieldError>
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <Button type="submit" disabled={updateSettings.isPending} className="w-full sm:w-auto">
+          <Button type="submit" loading={updateSettings.isPending} className="w-full sm:w-auto">
             {updateSettings.isPending ? "Saving…" : "Save settings"}
           </Button>
           {saved && (

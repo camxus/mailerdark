@@ -47,15 +47,19 @@ export class SesEmailProvider implements EmailProvider {
       );
 
       if (!res.MessageId) {
-        throw new EmailProviderError("SES returned no MessageId", true);
+        throw new EmailProviderError("SES returned no MessageId", true, { provider: "ses" });
       }
-      return { providerMessageId: res.MessageId };
+      return { providerMessageId: res.MessageId, provider: "ses" };
     } catch (cause) {
       if (cause instanceof EmailProviderError) throw cause;
       const err = cause as { name?: string; message?: string; $metadata?: { httpStatusCode?: number } };
       const status = err.$metadata?.httpStatusCode ?? 0;
       const retryable = RETRYABLE_ERRORS.has(err.name ?? "") || status >= 500;
-      throw new EmailProviderError(err.message ?? "SES send failed", retryable);
+      throw new EmailProviderError(err.message ?? "SES send failed", retryable, {
+        code: err.name,
+        statusCode: status || null,
+        provider: "ses",
+      });
     }
   }
 }

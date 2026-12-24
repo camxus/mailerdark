@@ -1,5 +1,6 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { X, Plus, Trash2, ExternalLink } from "lucide-react";
@@ -68,7 +69,7 @@ function TriggerConfig({ data, patch }: { data: Extract<AutomationNodeData, { ty
   return (
     <div>
       <Label>Trigger event</Label>
-      <select value={data.triggerType} onChange={(e) => patch({ triggerType: e.target.value })}
+      <NativeSelect value={data.triggerType} onChange={(e) => patch({ triggerType: e.target.value })}
         className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
         <option value="SUBSCRIBER_CREATED">Subscriber created</option>
         <option value="SUBSCRIBER_ADDED_TO_GROUP">Added to group</option>
@@ -76,7 +77,7 @@ function TriggerConfig({ data, patch }: { data: Extract<AutomationNodeData, { ty
         <option value="CAMPAIGN_OPENED">Campaign opened</option>
         <option value="CAMPAIGN_CLICKED">Campaign clicked</option>
         <option value="DATE_BASED">Date based</option>
-      </select>
+      </NativeSelect>
     </div>
   );
 }
@@ -108,7 +109,7 @@ function FilterConfig({ data, patch }: { data: Extract<AutomationNodeData, { typ
             <button onClick={() => removeCondition(i)} className="text-red hover:opacity-70"><Trash2 size={13} /></button>
           </div>
           <Input value={c.fieldKey} onChange={(e) => updateCondition(i, { fieldKey: e.target.value })} placeholder="field_key or email" className="!py-1.5 text-xs" />
-          <select value={c.operator} onChange={(e) => updateCondition(i, { operator: e.target.value as typeof c.operator })}
+          <NativeSelect value={c.operator} onChange={(e) => updateCondition(i, { operator: e.target.value as typeof c.operator })}
             className="w-full rounded border border-line bg-surface px-2 py-1.5 text-xs text-ink">
             <option value="equals">is</option>
             <option value="not_equals">is not</option>
@@ -117,7 +118,7 @@ function FilterConfig({ data, patch }: { data: Extract<AutomationNodeData, { typ
             <option value="lt">less than</option>
             <option value="is_set">is set</option>
             <option value="is_not_set">is not set</option>
-          </select>
+          </NativeSelect>
           {c.operator !== "is_set" && c.operator !== "is_not_set" && (
             <Input value={String(c.value ?? "")} onChange={(e) => updateCondition(i, { value: e.target.value })} placeholder="Value" className="!py-1.5 text-xs" />
           )}
@@ -141,12 +142,12 @@ function DelayConfig({ data, patch }: { data: Extract<AutomationNodeData, { type
       </div>
       <div className="flex-1">
         <Label>Unit</Label>
-        <select value={data.unit} onChange={(e) => patch({ unit: e.target.value })}
+        <NativeSelect value={data.unit} onChange={(e) => patch({ unit: e.target.value })}
           className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
           <option value="minutes">Minutes</option>
           <option value="hours">Hours</option>
           <option value="days">Days</option>
-        </select>
+        </NativeSelect>
       </div>
     </div>
   );
@@ -248,13 +249,13 @@ function GroupActionConfig({ data, workspaceId, patch }: {
   return (
     <div>
       <Label>Group</Label>
-      <select value={data.groupId} onChange={(e) => {
+      <NativeSelect value={data.groupId} onChange={(e) => {
         const g = groups?.find((g) => g.id === e.target.value);
         patch({ groupId: e.target.value, groupName: g?.name });
       }} className="w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink">
         <option value="">Select a group…</option>
         {groups?.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

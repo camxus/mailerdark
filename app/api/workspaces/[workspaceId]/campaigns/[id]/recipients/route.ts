@@ -27,6 +27,7 @@ export const GET = withErrorHandling(async (req: Request, { params }: RouteParam
   return ok(
     jobs.map((job) => ({
       id: job.id,
+      subscriberId: job.subscriberId,
       email: job.subscriber.email,
       status: job.status,
       sentAt: job.sentAt,

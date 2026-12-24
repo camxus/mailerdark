@@ -1,11 +1,13 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { SubscriberStatusBadge, Badge } from "@/components/ui/badge";
 import {
   useSubscriber,
@@ -40,7 +42,7 @@ export function SubscriberDetailPage({
   }, [subscriber?.customFields]);
 
   if (isLoading || !subscriber) {
-    return <p className="text-sm text-ink-soft">Loading…</p>;
+    return <FormSkeleton fields={3} />;
   }
 
   const memberGroupIds = new Set(subscriber.groups.map((g) => g.id));
@@ -76,7 +78,7 @@ export function SubscriberDetailPage({
           </div>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <select
+          <NativeSelect
             value={subscriber.status}
             onChange={(e) => updateSubscriber.mutate({ status: e.target.value as never })}
             className="w-full sm:w-auto rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink"
@@ -85,7 +87,7 @@ export function SubscriberDetailPage({
             <option value="UNSUBSCRIBED">Unsubscribed</option>
             <option value="BOUNCED">Bounced</option>
             <option value="CLEANED">Cleaned</option>
-          </select>
+          </NativeSelect>
           <Button variant="danger" onClick={handleDelete} className="w-full sm:w-auto">
             <Trash2 size={15} /> Remove
           </Button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormSkeleton } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -65,7 +66,7 @@ export function AutomationNodeEmailEditorClient({
   }, [htmlContent, automation, nodeId, nodeData, updateAutomation]);
 
   if (isLoading || !automation || !nodeData) {
-    return <p className="text-sm text-ink-soft">Loading…</p>;
+    return <FormSkeleton fields={3} />;
   }
 
   return (

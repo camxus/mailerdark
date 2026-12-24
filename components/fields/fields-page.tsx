@@ -1,8 +1,11 @@
 "use client";
 
+import { NativeSelect } from "@/components/ui/native-select";
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { MotionList, MotionLi } from "@/components/ui/motion";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Input, Label, FieldError } from "@/components/ui/input";
@@ -37,7 +40,7 @@ export function FieldsPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
         ) : !fields || fields.length === 0 ? (
           <EmptyState
             title="No custom fields yet"
@@ -45,9 +48,9 @@ export function FieldsPage({ workspaceId }: { workspaceId: string }) {
             action={<Button onClick={() => setShowDialog(true)}>Add field</Button>}
           />
         ) : (
-          <ul className="divide-y divide-line">
+          <MotionList className="divide-y divide-line">
             {fields.map((f) => (
-              <li key={f.id} className="flex items-center justify-between px-4 py-3">
+              <MotionLi key={f.id} className="flex items-center justify-between px-4 py-3">
                 <div>
                   <p className="text-sm font-medium text-ink">{f.label}</p>
                   <p className="font-mono text-xs text-ink-soft">{`{$${f.key}}`}</p>
@@ -63,9 +66,9 @@ export function FieldsPage({ workspaceId }: { workspaceId: string }) {
                     <Trash2 size={15} />
                   </button>
                 </div>
-              </li>
+              </MotionLi>
             ))}
-          </ul>
+          </MotionList>
         )}
       </Card>
 
@@ -116,7 +119,7 @@ function AddFieldDialog({ workspaceId, onClose }: { workspaceId: string; onClose
         </div>
         <div>
           <Label htmlFor="type">Type</Label>
-          <select
+          <NativeSelect
             id="type"
             value={type}
             onChange={(e) => setType(e.target.value as typeof type)}
@@ -126,14 +129,14 @@ function AddFieldDialog({ workspaceId, onClose }: { workspaceId: string; onClose
             <option value="NUMBER">Number</option>
             <option value="DATE">Date</option>
             <option value="BOOLEAN">True/false</option>
-          </select>
+          </NativeSelect>
         </div>
         <FieldError>{createField.error?.message}</FieldError>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" disabled={createField.isPending}>
+          <Button type="submit" loading={createField.isPending}>
             {createField.isPending ? "Adding…" : "Add field"}
           </Button>
         </div>

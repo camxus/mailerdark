@@ -1,7 +1,7 @@
 import type { PrismaClient, TriggerType } from "@prisma/client";
 import { advanceRun } from "@/lib/automations/engine";
 import { renderCampaignEmail } from "@/lib/email/render";
-import { getEmailProvider } from "@/lib/email/get-provider";
+import { getProviderForSender } from "@/lib/email/sender";
 import type { FlowDefinition, SendEmailNodeData } from "@/lib/automations/types";
 
 /**
@@ -110,10 +110,7 @@ async function advanceRuns(db: PrismaClient) {
               data: { workspaceId: run.automation.workspaceId, subscriberId: run.subscriberId, automationRunId: run.id, status: "QUEUED" },
             });
             const rendered = renderCampaignEmail({ subject: emailData.subject, htmlContent: emailData.htmlContent, subscriber, jobId: job.id });
-            const [settings] = await Promise.all([
-              db.workspaceSettings.findUnique({ where: { workspaceId: run.automation.workspaceId } }),
-            ]);
-            const provider = getEmailProvider(settings?.resendApiKey || undefined);
+            const provider = await getProviderForSender(db, run.automation.workspaceId, emailData.fromEmail);
             await provider.send({ to: subscriber.email, from: `${emailData.fromName} <${emailData.fromEmail}>`, replyTo: emailData.replyTo, subject: rendered.subject, html: rendered.html, idempotencyKey: job.id });
             await db.emailJob.update({ where: { id: job.id }, data: { status: "SENT", sentAt: new Date() } });
           }

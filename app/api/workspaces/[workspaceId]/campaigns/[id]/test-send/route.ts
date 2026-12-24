@@ -3,7 +3,7 @@ import { ok, fail, withErrorHandling } from "@/lib/api/response";
 import { requireWorkspaceAccess } from "@/lib/auth/require-workspace-access";
 import { testSendSchema } from "@/lib/validation/campaign.schema";
 import { renderCampaignEmail } from "@/lib/email/render";
-import { getEmailProvider } from "@/lib/email/get-provider";
+import { getProviderForSender } from "@/lib/email/sender";
 import { EmailProviderError } from "@/lib/email/provider";
 
 export const maxDuration = 30;
@@ -15,14 +15,11 @@ export const POST = withErrorHandling(async (req: Request, { params }: RoutePara
   const auth = await requireWorkspaceAccess(req, workspaceId, "campaigns:write");
   if (!auth.ok) return auth.response;
 
-  const [campaign, settings] = await Promise.all([
-    db.campaign.findFirst({ where: { id, workspaceId } }),
-    db.workspaceSettings.findUnique({ where: { workspaceId } }),
-  ]);
+  const campaign = await db.campaign.findFirst({ where: { id, workspaceId } });
 
   if (!campaign) return fail(404, "NOT_FOUND", "Campaign not found.");
 
-  const provider = getEmailProvider(settings?.resendApiKey || undefined);
+  const provider = await getProviderForSender(db, workspaceId, campaign.fromEmail);
 
   const body = testSendSchema.parse(await req.json());
 

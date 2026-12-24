@@ -25,6 +25,7 @@ model Workspace {
   campaigns   Campaign[]
   automations Automation[]
   domains     SendingDomain[]
+  resendAccounts ResendAccount[]
   apiKeys     ApiKey[]
   events      Event[]
   settings    WorkspaceSettings?
@@ -322,6 +323,8 @@ model SendingDomain {
   workspaceId    String    @map("workspace_id")
   domain         String
   resendDomainId String?   @map("resend_domain_id")
+  // null = the workspace's default key (or RESEND_API_KEY)
+  resendAccountId String?  @map("resend_account_id")
   dnsRecords     Json?     @map("dns_records")
   spfStatus      DnsStatus @default(PENDING) @map("spf_status")
   dkimStatus     DnsStatus @default(PENDING) @map("dkim_status")
@@ -329,10 +332,28 @@ model SendingDomain {
   verifiedAt     DateTime? @map("verified_at")
   createdAt      DateTime  @default(now()) @map("created_at")
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  // NoAction (not Restrict) so deleting a whole workspace can still cascade.
+  resendAccount ResendAccount? @relation(fields: [resendAccountId], references: [id], onDelete: NoAction)
 
   @@unique([workspaceId, domain])
   @@map("sending_domains")
+}
+
+// An additional Resend account that individual sending domains can be attached to.
+model ResendAccount {
+  id            String   @id @default(uuid())
+  workspaceId   String   @map("workspace_id")
+  name          String
+  apiKey        String   @map("api_key")
+  webhookSecret String?  @map("webhook_secret")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  workspace Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  domains   SendingDomain[]
+
+  @@unique([workspaceId, name])
+  @@map("resend_accounts")
 }
 
 model ApiKey {

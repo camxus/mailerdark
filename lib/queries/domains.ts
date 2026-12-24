@@ -18,6 +18,7 @@ export type DnsRecord = {
 export type SendingDomain = {
   id: string;
   domain: string;
+  resendAccountId: string | null;
   spfStatus: DnsStatus;
   dkimStatus: DnsStatus;
   dmarcStatus: DnsStatus;
@@ -36,12 +37,15 @@ export function useDomains(workspaceId: string) {
 export function useAddDomain(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (domain: string) =>
+    mutationFn: (input: { domain: string; resendAccountId: string | null; resendApiKey?: string }) =>
       apiFetch<SendingDomain>(`/api/workspaces/${workspaceId}/domains`, {
         method: "POST",
-        body: JSON.stringify({ domain }),
+        body: JSON.stringify(input),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["domains", workspaceId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["domains", workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["resend-accounts", workspaceId] });
+    },
   });
 }
 
@@ -59,6 +63,25 @@ export function useDeleteDomain(workspaceId: string) {
   return useMutation({
     mutationFn: (id: string) =>
       apiFetch<{ id: string }>(`/api/workspaces/${workspaceId}/domains/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["domains", workspaceId] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["domains", workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["resend-accounts", workspaceId] });
+    },
+  });
+}
+
+export function useMoveDomain(workspaceId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, resendAccountId }: { id: string; resendAccountId: string | null }) =>
+      apiFetch<SendingDomain>(`/api/workspaces/${workspaceId}/domains/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ resendAccountId }),
+      }),
+    // onSettled: a failed move can still have changed the domain's DNS records.
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["domains", workspaceId] });
+      queryClient.invalidateQueries({ queryKey: ["resend-accounts", workspaceId] });
+    },
   });
 }

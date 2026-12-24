@@ -1,10 +1,19 @@
 "use client";
 
+import { PageSkeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Play, Pause } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { AutomationCanvas } from "./automation-canvas";
 import {
   useAutomation,
@@ -38,7 +47,7 @@ export function AutomationBuilderPage({ workspaceId, automationId }: { workspace
   const pauseAutomation = usePauseAutomation(workspaceId, automationId);
   const { data: runs } = useAutomationRuns(workspaceId, automationId);
 
-  if (isLoading || !automation) return <p className="text-sm text-ink-soft">Loading…</p>;
+  if (isLoading || !automation) return <PageSkeleton rows={4} />;
 
   const isEditable = automation.status !== "ACTIVE";
 
@@ -99,35 +108,35 @@ async function handleSave(flow: FlowDefinition) {
           <h2 className="mb-3 text-sm font-semibold text-ink">Recent runs</h2>
           <Card>
             <div className="table-container">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-ink-soft">
-                    <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Subscriber</th>
-                    <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden sm:table-cell">Status</th>
-                    <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden md:table-cell">Current node</th>
-                    <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Started</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
+              <Table className="w-full text-sm">
+                <TableHeader>
+                  <TableRow className="border-b border-line text-left text-ink-soft">
+                    <TableHead className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Subscriber</TableHead>
+                    <TableHead className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden sm:table-cell">Status</TableHead>
+                    <TableHead className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden md:table-cell">Current node</TableHead>
+                    <TableHead className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Started</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-line">
                   {runs.map((r) => (
-                    <tr key={r.id} className="hover:bg-canvas">
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink">
+                    <TableRow key={r.id} className="hover:bg-canvas">
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink">
                         <div>
                           <span className="truncate">{r.subscriberEmail}</span>
                           <div className="mt-1 sm:hidden">
                             <Badge tone={runStatusTone[r.status] ?? "neutral"}>{r.status.toLowerCase()}</Badge>
                           </div>
                         </div>
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
                         <Badge tone={runStatusTone[r.status] ?? "neutral"}>{r.status.toLowerCase()}</Badge>
-                      </td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft font-mono text-xs hidden md:table-cell">{r.currentNodeId ?? "—"}</td>
-                      <td className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{new Date(r.startedAt).toLocaleDateString()}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft font-mono text-xs hidden md:table-cell">{r.currentNodeId ?? "—"}</TableCell>
+                      <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{new Date(r.startedAt).toLocaleDateString()}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           </Card>
         </div>

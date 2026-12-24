@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { Plus, Trash2, RefreshCw, Copy, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { TableSkeleton } from "@/components/ui/skeleton";
 import { Card, EmptyState } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
 import { Input, Label, FieldError } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  useDomains, useAddDomain, useVerifyDomain, useDeleteDomain,
+  useDomains, useAddDomain, useVerifyDomain, useDeleteDomain, useMoveDomain,
   type SendingDomain, type DnsStatus, type DnsRecord,
 } from "@/lib/queries/domains";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
+import { useResendAccounts, type ResendAccount } from "@/lib/queries/resend-accounts";
+import { ResendAccountsCard } from "@/components/domains/resend-accounts-card";
 
 const statusTone: Record<DnsStatus, "amber" | "green" | "red"> = {
   PENDING: "amber",
@@ -19,8 +23,10 @@ const statusTone: Record<DnsStatus, "amber" | "green" | "red"> = {
 };
 
 export function DomainsPage({ workspaceId }: { workspaceId: string }) {
-  const { data: domains, isLoading } = useDomains(workspaceId);
+  const { data: domains, isLoading, error } = useDomains(workspaceId);
   const deleteDomain = useDeleteDomain(workspaceId);
+  const { data: resend } = useResendAccounts(workspaceId);
+  const accounts = resend?.accounts ?? [];
   const [showAdd, setShowAdd] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -40,7 +46,9 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
 
       <Card>
         {isLoading ? (
-          <p className="p-6 text-sm text-ink-soft">Loading…</p>
+          <TableSkeleton />
+        ) : error ? (
+          <p role="alert" className="p-6 text-sm text-red">{error.message}</p>
         ) : !domains || domains.length === 0 ? (
           <EmptyState
             title="No sending domains yet"
@@ -54,6 +62,7 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
                 key={d.id}
                 workspaceId={workspaceId}
                 domain={d}
+                accounts={accounts}
                 expanded={expandedId === d.id}
                 onToggleExpand={() => setExpandedId(expandedId === d.id ? null : d.id)}
                 onDelete={() => {
@@ -67,7 +76,16 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
         )}
       </Card>
 
-      {showAdd && <AddDomainDialog workspaceId={workspaceId} onClose={() => setShowAdd(false)} />}
+      {resend?.enabled && <ResendAccountsCard workspaceId={workspaceId} accounts={accounts} />}
+
+      {showAdd && (
+        <AddDomainDialog
+          workspaceId={workspaceId}
+          accounts={accounts}
+          allowApiKey={resend?.enabled !== false}
+          onClose={() => setShowAdd(false)}
+        />
+      )}
     </div>
   );
 }
@@ -75,17 +93,26 @@ export function DomainsPage({ workspaceId }: { workspaceId: string }) {
 function DomainRow({
   workspaceId,
   domain,
+  accounts,
   expanded,
   onToggleExpand,
   onDelete,
 }: {
   workspaceId: string;
   domain: SendingDomain;
+  accounts: ResendAccount[];
   expanded: boolean;
   onToggleExpand: () => void;
   onDelete: () => void;
 }) {
   const verifyDomain = useVerifyDomain(workspaceId);
+  const moveDomain = useMoveDomain(workspaceId);
+
+  function move(resendAccountId: string | null) {
+    const target = accounts.find((a) => a.id === resendAccountId)?.name ?? "your main account";
+    const warning = `Move ${domain.domain} to ${target}? It may stop sending until you publish its new DNS records.`;
+    if (confirm(warning)) moveDomain.mutate({ id: domain.id, resendAccountId });
+  }
 
   return (
     <li>
@@ -99,6 +126,16 @@ function DomainRow({
           </div>
         </button>
         <div className="flex items-center gap-1">
+          {accounts.length > 0 && (
+            <AccountSelect
+              aria-label={`Resend account for ${domain.domain}`}
+              className="mr-1 w-40"
+              accounts={accounts}
+              value={domain.resendAccountId}
+              onChange={move}
+              disabled={moveDomain.isPending}
+            />
+          )}
           <button
             onClick={() => verifyDomain.mutate(domain.id)}
             disabled={verifyDomain.isPending}
@@ -112,6 +149,10 @@ function DomainRow({
           </button>
         </div>
       </div>
+
+      {moveDomain.error && (
+        <p className="px-4 pb-2 text-xs text-red">{moveDomain.error.message}</p>
+      )}
 
       {verifyDomain.error && (
         <p className="px-4 pb-2 text-xs text-red">{verifyDomain.error.message}</p>
@@ -169,14 +210,59 @@ function DnsRecordRow({ record }: { record: DnsRecord }) {
   );
 }
 
-function AddDomainDialog({ workspaceId, onClose }: { workspaceId: string; onClose: () => void }) {
+function AccountSelect({
+  accounts,
+  value,
+  onChange,
+  disabled,
+  className,
+  ...props
+}: {
+  accounts: ResendAccount[];
+  value: string | null;
+  onChange: (resendAccountId: string | null) => void;
+  disabled?: boolean;
+  className?: string;
+  id?: string;
+  "aria-label"?: string;
+}) {
+  return (
+    <Select value={value ?? "default"} onValueChange={(v) => onChange(v === "default" ? null : v)} disabled={disabled}>
+      <SelectTrigger className={className} {...props}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="default">Main account</SelectItem>
+        {accounts.map((a) => (
+          <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+
+function AddDomainDialog({
+  workspaceId,
+  accounts,
+  allowApiKey,
+  onClose,
+}: {
+  workspaceId: string;
+  accounts: ResendAccount[];
+  allowApiKey: boolean;
+  onClose: () => void;
+}) {
   const [domain, setDomain] = useState("");
+  const [resendAccountId, setResendAccountId] = useState<string | null>(null);
+  const [apiKey, setApiKey] = useState("");
   const addDomain = useAddDomain(workspaceId);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await addDomain.mutateAsync(domain);
-    onClose();
+    addDomain.mutate(
+      { domain, resendAccountId, resendApiKey: apiKey.trim() || undefined },
+      { onSuccess: onClose }
+    );
   }
 
   return (
@@ -196,10 +282,42 @@ function AddDomainDialog({ workspaceId, onClose }: { workspaceId: string; onClos
             is recommended so this doesn&apos;t affect your main domain&apos;s email.
           </p>
         </div>
+        {accounts.length > 0 && (
+          <div>
+            <Label htmlFor="resendAccount">Resend account</Label>
+            <AccountSelect
+              id="resendAccount"
+              className="w-full"
+              accounts={accounts}
+              value={resendAccountId}
+              onChange={setResendAccountId}
+              disabled={Boolean(apiKey.trim())}
+            />
+          </div>
+        )}
+        {allowApiKey && (
+          <div>
+            <Label htmlFor="resendApiKey">
+              {accounts.length > 0 ? "Or a new Resend API key (optional)" : "Resend API key (optional)"}
+            </Label>
+            <Input
+              id="resendApiKey"
+              type="password"
+              autoComplete="off"
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="re_..."
+            />
+            <p className="mt-1 text-xs text-ink-soft">
+              Adds the domain to that key&apos;s Resend account. It needs Full access. Leave blank to use
+              {accounts.length > 0 ? " the account selected above." : " your main API key."}
+            </p>
+          </div>
+        )}
         <FieldError>{addDomain.error?.message}</FieldError>
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={addDomain.isPending}>
+          <Button type="submit" loading={addDomain.isPending}>
             {addDomain.isPending ? "Adding…" : "Add domain"}
           </Button>
         </div>

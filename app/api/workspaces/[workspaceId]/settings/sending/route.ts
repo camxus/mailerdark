@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { ok, withErrorHandling } from "@/lib/api/response";
 import { requireWorkspaceAccess } from "@/lib/auth/require-workspace-access";
 import { updateSendingSettingsSchema } from "@/lib/validation/settings.schema";
+import { getProviderStatus } from "@/lib/email/get-provider";
 
 type RouteParams = { params: Promise<{ workspaceId: string }> };
 
@@ -24,6 +25,7 @@ export const GET = withErrorHandling(async (req: Request, { params }: RouteParam
   return ok({
     resendApiKeyMasked: maskKey(settings.resendApiKey),
     resendApiKeySet: Boolean(settings.resendApiKey),
+    providers: getProviderStatus(settings.resendApiKey),
   });
 });
 
@@ -48,5 +50,6 @@ export const PATCH = withErrorHandling(async (req: Request, { params }: RoutePar
   return ok({
     resendApiKeyMasked: maskKey(settings.resendApiKey),
     resendApiKeySet: Boolean(settings.resendApiKey),
+    providers: getProviderStatus(settings.resendApiKey),
   });
 });

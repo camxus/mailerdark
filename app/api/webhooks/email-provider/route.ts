@@ -1,3 +1,4 @@
+import { db } from "@/lib/db";
 import { verifyWebhookSignature } from "@/lib/webhooks/verify-signature";
 import { applyDeliveryProblem } from "@/lib/webhooks/apply-delivery-problem";
 
@@ -14,6 +15,9 @@ import { applyDeliveryProblem } from "@/lib/webhooks/apply-delivery-problem";
  *
  * Set RESEND_WEBHOOK_SECRET to the signing secret shown when you create
  * the webhook endpoint in Resend.
+ *
+ * Alternative Resend accounts (see ResendAccount) use the same URL with
+ * ?account=<id>, and their own signing secret saved on that account.
  */
 
 type ResendWebhookPayload = {
@@ -32,7 +36,13 @@ const eventTypeMap: Record<string, "BOUNCE" | "COMPLAINT"> = {
 };
 
 export async function POST(req: Request) {
-  const secret = process.env.RESEND_WEBHOOK_SECRET;
+  const accountId = new URL(req.url).searchParams.get("account");
+  const account = accountId ? await db.resendAccount.findUnique({ where: { id: accountId } }) : null;
+  if (accountId && !account?.webhookSecret) {
+    return new Response("Unknown account or no signing secret saved", { status: 401 });
+  }
+
+  const secret = account ? account.webhookSecret : process.env.RESEND_WEBHOOK_SECRET;
   if (!secret) {
     console.error("RESEND_WEBHOOK_SECRET is not set — rejecting webhook.");
     return new Response("Webhook not configured", { status: 500 });
@@ -68,6 +78,7 @@ export async function POST(req: Request) {
   if (eventType) {
     await applyDeliveryProblem({
       providerMessageId,
+      workspaceId: account?.workspaceId,
       type: eventType,
       metadata: { bounceType: payload.data.bounce?.type, message: payload.data.bounce?.message },
     });

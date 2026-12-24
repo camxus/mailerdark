@@ -45,7 +45,7 @@ export function ScheduleDialog({
           <Button type="button" variant="secondary" onClick={onClose} className="w-full sm:w-auto">
             Cancel
           </Button>
-          <Button type="submit" disabled={scheduleCampaign.isPending} className="w-full sm:w-auto">
+          <Button type="submit" loading={scheduleCampaign.isPending} className="w-full sm:w-auto">
             {scheduleCampaign.isPending ? "Scheduling…" : "Schedule"}
           </Button>
         </div>
