@@ -101,7 +101,7 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           </Badge>
                         </div>
                       </div>
-                    </TableCell>
+                    </td>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">
                       {triggerLabels[a.triggerType] ?? a.triggerType}
                     </TableCell>
@@ -140,7 +140,7 @@ export function AutomationsListPage({ workspaceId }: { workspaceId: string }) {
                           {a.status === "ACTIVE" ? <Pause size={15} /> : <Play size={15} />}
                         </button>
                       </div>
-                    </td>
+                    </TableCell>
                   </MotionTr>
                 ))}
               </MotionTBody>

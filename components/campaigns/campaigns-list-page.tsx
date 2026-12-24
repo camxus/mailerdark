@@ -90,7 +90,7 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                           <Badge tone={statusTone[c.status]}>{c.status.toLowerCase()}</Badge>
                         </div>
                       </div>
-                    </TableCell>
+                    </td>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden sm:table-cell">
                       <Badge tone={statusTone[c.status]}>{c.status.toLowerCase()}</Badge>
                     </TableCell>
@@ -105,7 +105,7 @@ export function CampaignsListPage({ workspaceId }: { workspaceId: string }) {
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">{c.jobCount || "—"}</TableCell>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                       {new Date(c.createdAt).toLocaleDateString()}
-                    </td>
+                    </TableCell>
                   </MotionTr>
                 ))}
               </MotionTBody>

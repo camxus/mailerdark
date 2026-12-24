@@ -169,20 +169,20 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
             <Table className="w-full text-sm">
               <TableHeader>
                 <TableRow className="border-b border-line text-left text-ink-soft">
-                  <TableHead className="px-3 py-2 sm:px-4 sm:py-3 w-10">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleSelectAll}
-                      className="h-4 w-4 rounded border border-line bg-surface accent-teal"
-                    />
-                  </th>
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Email</th>
+                      <TableHead className="px-3 py-2 sm:px-4 sm:py-3 w-10">
+                        <input
+                          type="checkbox"
+                          checked={allSelected}
+                          onChange={toggleSelectAll}
+                          className="h-4 w-4 rounded border border-line bg-surface accent-teal"
+                        />
+                      </TableHead>
+                      <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Email</th>
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden sm:table-cell">Status</th>
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden md:table-cell">Groups</th>
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Added</th>
-                </tr>
-              </thead>
+                </TableRow>
+              </TableHeader>
               <MotionTBody className="divide-y divide-line">
                 {pageSubscribers.map((s) => {
                   const checked = selectedIds.has(s.id);
@@ -195,7 +195,7 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                           onChange={() => toggleSelect(s.id)}
                           className="h-4 w-4 rounded border border-line bg-surface accent-teal"
                         />
-                      </TableCell>
+                      </td>
                       <TableCell className="px-3 py-2 sm:px-4 sm:py-3">
                         <div>
                           <Link
@@ -217,13 +217,13 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                       </TableCell>
                       <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden lg:table-cell">
                         {new Date(s.createdAt).toLocaleDateString()}
-                      </td>
+                      </TableCell>
                     </MotionTr>
                   );
                 })}
-              </MotionTBody>
-            </table>
-          </div>
+               </MotionTBody>
+             </Table>
+           </div>
         )}
       </Card>
 

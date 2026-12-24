@@ -7,6 +7,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { SubscriberStatusBadge, Badge } from "@/components/ui/badge";
 import {
   useSubscriber,

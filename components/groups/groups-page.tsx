@@ -68,7 +68,7 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
                         </Link>
                         <div className="mt-1 sm:hidden text-xs text-ink-soft">{g.description || "—"}</div>
                       </div>
-                    </TableCell>
+                    </td>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden sm:table-cell">{g.description || "—"}</TableCell>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 text-ink-soft hidden md:table-cell">{g.subscriberCount}</TableCell>
                     <TableCell className="px-3 py-2 sm:px-4 sm:py-3 hidden lg:table-cell">
@@ -86,7 +86,7 @@ export function GroupsPage({ workspaceId }: { workspaceId: string }) {
                           <Trash2 size={15} />
                         </button>
                       </div>
-                    </td>
+                    </TableCell>
                   </MotionTr>
                 ))}
               </MotionTBody>

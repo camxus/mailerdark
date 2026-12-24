@@ -2,6 +2,7 @@
 
 import { forwardRef } from "react";
 import { motion, type HTMLMotionProps } from "framer-motion";
+import { cva } from "class-variance-authority";
 import { cx } from "@/lib/cx";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -20,6 +21,7 @@ export const buttonVariants = cva(
     defaultVariants: { variant: "primary", size: "default" },
   }
 );
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<Variant, string> = {
   primary: "bg-teal text-white hover:bg-teal-dark",

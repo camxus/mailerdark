@@ -6,6 +6,7 @@ import { useGroups } from "@/lib/queries/groups";
 import { useFields } from "@/lib/queries/fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export type FieldFilter = {
@@ -183,7 +184,7 @@ export function AudienceFilter({
                         {f.label}
                       </option>
                     ))}
-                  </NativeSelect>
+                  </select>
                   <NativeSelect
                     value={filter.operator}
                     onChange={(e) =>

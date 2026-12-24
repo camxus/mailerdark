@@ -6,6 +6,7 @@ import { Check, AlertCircle, RefreshCw } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label, FieldError } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import { useAiSettings, useUpdateAiSettings, useAiModels } from "@/lib/queries/settings";
 
 export function AiSettingsPage({ workspaceId }: { workspaceId: string }) {
