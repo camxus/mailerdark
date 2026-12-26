@@ -2,6 +2,7 @@
 
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { useFields } from "@/lib/queries/fields";
+import { SortableHead, type Sort } from "./sortable-head";
 import { ColumnPicker } from "./column-picker";
 import { useVisibleColumns } from "./use-visible-columns";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
@@ -37,13 +38,15 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
     searchParams.get("groupId") ?? undefined
   );
   const [status, setStatus] = useState<string | undefined>();
+  // null = the default order, newest first.
+  const [sort, setSort] = useState<Sort | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showImportDialog, setShowImportDialog] = useState(false);
 
   const { data, isLoading, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } = useSubscribers(
     workspaceId,
-    { search, groupId, status, limit: PAGE_SIZE }
+    { search, groupId, status, sort: sort?.column, order: sort?.order, limit: PAGE_SIZE }
   );
   const batchDelete = useBatchDeleteSubscribers(workspaceId);
   const { data: groups } = useGroups(workspaceId);
@@ -65,6 +68,15 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
 
   const selectedCount = selectedIds.size;
   const allSelected = pageSubscribers.length > 0 && selectedCount === pageSubscribers.length;
+
+  // Each click on a header goes: ascending, descending, back to the default.
+  function toggleSort(column: string) {
+    setSort((current) => {
+      if (current?.column !== column) return { column, order: "asc" };
+      return current.order === "asc" ? { column, order: "desc" } : null;
+    });
+    setSelectedIds(new Set());
+  }
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => {
@@ -200,13 +212,13 @@ export function SubscribersPage({ workspaceId }: { workspaceId: string }) {
                           className="h-4 w-4 rounded border border-line bg-surface accent-teal"
                         />
                       </TableHead>
-                      <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium">Email</th>
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden sm:table-cell">Status</th>
+                      <SortableHead column="email" label="Email" sort={sort} onSort={toggleSort} />
+                  <SortableHead column="status" label="Status" sort={sort} onSort={toggleSort} className="hidden sm:table-cell" />
                   <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden md:table-cell">Groups</th>
                   {visibleColumns.map((c) => (
-                    <th key={c.key} className="px-3 py-2 sm:px-4 sm:py-3 font-medium whitespace-nowrap">{c.label}</th>
+                    <SortableHead key={c.key} column={`field:${c.key}`} label={c.label} sort={sort} onSort={toggleSort} />
                   ))}
-                  <th className="px-3 py-2 sm:px-4 sm:py-3 font-medium hidden lg:table-cell">Added</th>
+                  <SortableHead column="createdAt" label="Added" sort={sort} onSort={toggleSort} className="hidden lg:table-cell" />
                 </TableRow>
               </TableHeader>
               <MotionTBody className="divide-y divide-line">

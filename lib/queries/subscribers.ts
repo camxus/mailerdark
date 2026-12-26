@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api-fetch";
 
 export type Subscriber = {
@@ -39,16 +39,20 @@ export type SubscribersPageData = {
  */
 export function useSubscribers(
   workspaceId: string,
-  filters: { groupId?: string; status?: string; search?: string; limit?: number }
+  filters: { groupId?: string; status?: string; search?: string; sort?: string; order?: "asc" | "desc"; limit?: number }
 ) {
   const query = useInfiniteQuery({
     queryKey: ["subscribers", workspaceId, filters],
     initialPageParam: undefined as string | undefined,
+    // Keep the current rows on screen while re-sorting or filtering.
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => {
       const params = new URLSearchParams();
       if (filters.groupId) params.set("groupId", filters.groupId);
       if (filters.status) params.set("status", filters.status);
       if (filters.search) params.set("search", filters.search);
+      if (filters.sort) params.set("sort", filters.sort);
+      if (filters.order) params.set("order", filters.order);
       if (pageParam) params.set("cursor", pageParam);
       if (filters.limit) params.set("limit", String(filters.limit));
       return apiFetch<SubscribersPageData>(

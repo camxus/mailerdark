@@ -23,6 +23,9 @@ export const listSubscribersQuerySchema = z.object({
   groupId: z.string().uuid().optional(),
   status: z.enum(["SUBSCRIBED", "UNSUBSCRIBED", "BOUNCED", "CLEANED"]).optional(),
   search: z.string().optional(),
+  // A built-in column, or "field:<key>" for a custom field.
+  sort: z.string().regex(/^(email|status|createdAt|field:.+)$/).default("createdAt"),
+  order: z.enum(["asc", "desc"]).default("desc"),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
